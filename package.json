@@ -6,8 +6,9 @@
     "scripts": {
         "build": "pnpm run icons:build && vite build",
         "dev": "vite",
-        "icons:build": "pnpm run icons:custom && node devops/assets/build-icon-subsets.mjs",
+        "icons:build": "pnpm run icons:custom && pnpm run icons:custom-color && node devops/assets/build-icon-subsets.mjs",
         "icons:custom": "node devops/assets/build-custom-icons.mjs",
+        "icons:custom-color": "node devops/assets/build-custom-icons-color.mjs",
         "lint": "biome check resources/js && eslint resources/js",
         "lint:css": "stylelint \"resources/js/**/*.vue\"",
         "format": "biome check --write --unsafe resources/js",

@@ -1,4 +1,4 @@
-.PHONY: setup up down up-localhost down-localhost restart restart-localhost health build install lefthook migrate seed seed-fresh build-frontend dev-frontend pictures custom-icons lang-export open-dev open-db open-redis admin-create admin-reset-password switch-prod switch-dev cache-clear db-for-testing test test-unit test-int test-backend test-frontend test-e2e lighthouse coverage coverage-backend coverage-frontend lint lint\:css spectral commitlint format typecheck quick-check deploy-init deploy-test-init deploy deploy-test rustfs-buckets rollback rollback-test
+.PHONY: setup up down up-localhost down-localhost restart restart-localhost health build install lefthook migrate seed seed-fresh build-frontend dev-frontend pictures custom-icons custom-icons-color lang-export open-dev open-db open-redis admin-create admin-reset-password switch-prod switch-dev cache-clear db-for-testing test test-unit test-int test-backend test-frontend test-e2e lighthouse coverage coverage-backend coverage-frontend lint lint\:css spectral commitlint format typecheck quick-check deploy-init deploy-test-init deploy deploy-test rustfs-buckets rollback rollback-test
 
 DC = docker compose
 DE = $(DC) exec dev
@@ -150,6 +150,10 @@ pictures:
 # (add an SVG and run this — the file name becomes the icon id, e.g. messenger.svg -> custom:messenger)
 custom-icons:
 	$(DE) pnpm run icons:custom
+
+# Rebuild the colored custom icon subset (resources/icons/custom-color -> custom-color.json)
+custom-icons-color:
+	$(DE) pnpm run icons:custom-color
 
 # Regenerate the frontend translation catalogs (resources/js/lang/{en,ru}.json)
 # from the PHP sources in lang/{en,ru}/ — run after editing the PHP strings
