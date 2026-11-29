@@ -75,7 +75,7 @@ describe('AdminIconPicker', () => {
         expect(wrapper.find('[data-testid^="icon-picker-icon-devicon:"]').exists()).toBe(false);
     });
 
-    it('shows only devicon icons in the brands set (skills)', async () => {
+    it('shows devicon and custom icons in the brands set (skills)', async () => {
         const wrapper = mountIconPicker({ icon_set: 'brands' });
 
         await openPanel(wrapper);
@@ -87,6 +87,7 @@ describe('AdminIconPicker', () => {
             { timeout: 5000 },
         );
         expect(wrapper.find('[data-testid="icon-picker-icon-devicon:php"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid^="icon-picker-icon-custom:"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid^="icon-picker-icon-heroicons:"]').exists()).toBe(false);
         expect(wrapper.find('[data-testid^="icon-picker-icon-simple-icons:"]').exists()).toBe(false);
     });
