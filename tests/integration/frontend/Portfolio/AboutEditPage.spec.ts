@@ -86,6 +86,14 @@ describe('AboutEditPage', () => {
         ).toBe('Я создаю быстрые веб-приложения.');
     });
 
+    it('caps the short pitch at 600 characters', () => {
+        const wrapper = mountPage();
+
+        expect(
+            wrapper.get('[data-testid="about-edit-page-short-pitch-en"]').attributes('maxlength'),
+        ).toBe('600');
+    });
+
     it('prefills the shared fields outside the tabs', () => {
         const wrapper = mountPage();
 
