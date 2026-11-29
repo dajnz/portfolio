@@ -82,6 +82,24 @@ describe('TechSkillController', function (): void {
             ->and($row->sort_order)->toBe(3);
     });
 
+    it('stores a skill with a custom-set icon', function (): void {
+        $this->loginAsAdmin($this->createAdmin());
+
+        $group = SkillGroupModel::factory()->create();
+
+        $this->post('/admin/skills', [
+            'name' => 'Private stack',
+            'icon' => 'custom:maks',
+            'proficiency' => 3,
+            'skill_group_id' => $group->id,
+        ])->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $row = SkillModel::query()->first();
+        expect($row)->not->toBeNull()
+            ->and($row->icon)->toBe('custom:maks');
+    });
+
     it('validates the skill fields', function (): void {
         $this->loginAsAdmin($this->createAdmin());
 

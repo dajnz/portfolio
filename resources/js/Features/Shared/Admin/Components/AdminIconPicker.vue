@@ -73,14 +73,14 @@ function loadSet(set: IconSet): void {
     isLoadingSet.value = true;
 
     // The picker offers only the icons listed in the strict manifests
-    // (brands.json — devicon for skills; technical.json — the mixed
-    // heroicons/simple-icons/... sets) plus the hand-fed custom subset
-    // (resources/icons/custom — glyphs that do not exist in Iconify).
-    // The generated subsets are tiny, so the technical sets can load
-    // together.
+    // (brands.json — devicon plus the hand-fed custom subset for skills;
+    // technical.json — the mixed heroicons/simple-icons/... sets) plus the
+    // hand-fed custom subset (resources/icons/custom — glyphs that do not
+    // exist in Iconify). The generated subsets are tiny, so the technical
+    // sets can load together.
     const modulePromises =
         set === 'brands'
-            ? [import('@/iconSubsets/devicon.json')]
+            ? [import('@/iconSubsets/devicon.json'), import('@/iconSubsets/custom.json')]
             : [
                   import('@/iconSubsets/heroicons.json'),
                   import('@/iconSubsets/simple-icons.json'),

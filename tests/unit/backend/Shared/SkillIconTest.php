@@ -11,7 +11,13 @@ describe('SkillIcon', function (): void {
         expect($icon->toValue())->toBe('devicon:laravel');
     });
 
-    it('rejects a value outside the devicon set', function (): void {
+    it('accepts a custom-set identifier', function (): void {
+        $icon = new SkillIcon('custom:maks');
+
+        expect($icon->toValue())->toBe('custom:maks');
+    });
+
+    it('rejects a value outside the supported sets', function (): void {
         new SkillIcon('heroicons:server');
     })->throws(InvalidArgumentException::class);
 
