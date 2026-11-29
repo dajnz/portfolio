@@ -24,4 +24,8 @@ addCollection(lucide as IconifyJSON);
 // Iconify, e.g. a messenger mark for a contact row. It is tiny and
 // registered here (not lazily) so every surface — admin rows, public
 // blocks, SSR — can render `custom:*` icons without a readiness gate.
+// The colored counterpart (resources/icons/custom-color, ~100 KB raw) is
+// NOT registered here: it ships through the same lazy dynamic imports as
+// devicon (feature iconRegistration modules + useDeviconIcons), so it
+// never lands in the app entry chunk.
 addCollection(custom as IconifyJSON);

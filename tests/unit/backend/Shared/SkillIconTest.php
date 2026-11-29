@@ -17,6 +17,12 @@ describe('SkillIcon', function (): void {
         expect($icon->toValue())->toBe('custom:maks');
     });
 
+    it('accepts a custom-color identifier', function (): void {
+        $icon = new SkillIcon('custom-color:deepseek');
+
+        expect($icon->toValue())->toBe('custom-color:deepseek');
+    });
+
     it('rejects a value outside the supported sets', function (): void {
         new SkillIcon('heroicons:server');
     })->throws(InvalidArgumentException::class);

@@ -1,5 +1,6 @@
 <!-- Icon picker restricted to the strict icon manifests (brands/technical)
-     plus the hand-fed `custom` subset — see devops/assets/build-icon-subsets.mjs. -->
+     plus the hand-fed `custom`/`custom-color` subsets — see
+     devops/assets/build-icon-subsets.mjs. -->
 <script setup lang="ts">
 import type { IconifyJSON } from '@iconify/types';
 import { Icon, type IconifyIcon } from '@iconify/vue';
@@ -73,14 +74,19 @@ function loadSet(set: IconSet): void {
     isLoadingSet.value = true;
 
     // The picker offers only the icons listed in the strict manifests
-    // (brands.json — devicon plus the hand-fed custom subset for skills;
+    // (brands.json — devicon plus the hand-fed custom subsets for skills;
     // technical.json — the mixed heroicons/simple-icons/... sets) plus the
-    // hand-fed custom subset (resources/icons/custom — glyphs that do not
-    // exist in Iconify). The generated subsets are tiny, so the technical
-    // sets can load together.
+    // hand-fed subsets (resources/icons/custom — glyphs that do not exist
+    // in Iconify; resources/icons/custom-color — colored glyphs that keep
+    // their colors). The generated subsets are tiny, so the technical sets
+    // can load together.
     const modulePromises =
         set === 'brands'
-            ? [import('@/iconSubsets/devicon.json'), import('@/iconSubsets/custom.json')]
+            ? [
+                  import('@/iconSubsets/devicon.json'),
+                  import('@/iconSubsets/custom.json'),
+                  import('@/iconSubsets/custom-color.json'),
+              ]
             : [
                   import('@/iconSubsets/heroicons.json'),
                   import('@/iconSubsets/simple-icons.json'),
