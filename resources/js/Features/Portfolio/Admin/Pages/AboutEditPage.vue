@@ -378,7 +378,7 @@ function cancel(): void {
             :required="true"
             :error="fieldError('short_pitch')"
             :disabled="isSaving"
-            :maxlength="500"
+            :max="600"
             :rows="9"
             :test_id="`${props.test_id}-short-pitch-${activeLocale}`"
             @update:model-value="setLocaleValue(activeLocale, form.short_pitch, $event)"

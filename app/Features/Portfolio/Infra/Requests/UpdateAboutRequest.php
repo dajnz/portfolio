@@ -39,7 +39,7 @@ final class UpdateAboutRequest extends FormRequest
         foreach ($this->activeLocales() as $locale) {
             $rules["name.$locale"] = ['required', 'string', 'max:255'];
             $rules["title.$locale"] = ['required', 'string', 'max:200'];
-            $rules["short_pitch.$locale"] = ['required', 'string', 'max:500'];
+            $rules["short_pitch.$locale"] = ['required', 'string', 'max:600'];
             $rules["location.$locale"] = ['required', 'string', 'max:100'];
             $rules["photo_alt.$locale"] = ['nullable', 'string', 'max:500'];
         }
