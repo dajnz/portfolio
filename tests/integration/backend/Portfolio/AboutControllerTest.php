@@ -104,6 +104,43 @@ describe('AboutController', function (): void {
             ->and(AboutInfoTranslationModel::query()->where('locale', 'ru')->first()->location)->toBe('Берлин');
     });
 
+    it('accepts a 600-character Cyrillic short pitch', function (): void {
+        $this->loginAsAdmin($this->createAdmin());
+
+        $pitch = str_repeat('я', 600);
+
+        $this->put('/admin/about', [
+            'name' => ['en' => 'Alex', 'ru' => 'Алекс'],
+            'title' => ['en' => 'Dev', 'ru' => 'Разработчик'],
+            'short_pitch' => ['en' => $pitch, 'ru' => $pitch],
+            'location' => ['en' => 'Berlin', 'ru' => 'Берлин'],
+            'timezone' => 'Europe/Berlin',
+            'availability_status' => 'available',
+            'work_type' => 'remote',
+        ])->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        expect(AboutInfoTranslationModel::query()->where('locale', 'en')->first()->short_pitch)
+            ->toBe($pitch);
+    });
+
+    it('rejects a 601-character short pitch', function (): void {
+        $this->loginAsAdmin($this->createAdmin());
+
+        $pitch = str_repeat('я', 601);
+
+        $this->put('/admin/about', [
+            'name' => ['en' => 'Alex', 'ru' => 'Алекс'],
+            'title' => ['en' => 'Dev', 'ru' => 'Разработчик'],
+            'short_pitch' => ['en' => $pitch, 'ru' => $pitch],
+            'location' => ['en' => 'Berlin', 'ru' => 'Берлин'],
+            'timezone' => 'Europe/Berlin',
+            'availability_status' => 'available',
+            'work_type' => 'remote',
+        ])->assertRedirect()
+            ->assertSessionHasErrors('short_pitch.en');
+    });
+
     it('rejects a missing per-locale name and invalid enums', function (): void {
         $this->loginAsAdmin($this->createAdmin());
 
