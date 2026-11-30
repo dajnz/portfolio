@@ -2,6 +2,7 @@
      `modelValue` stays ISO; the calendar popup handles all picking. -->
 <script setup lang="ts">
 import { Icon } from '@iconify/vue';
+import { useDropdownPlacement } from '@shared-cross/Composables/useDropdownPlacement';
 import { useI18n } from '@shared-cross/Composables/useI18n';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
@@ -40,10 +41,19 @@ const isOpen = ref(false);
 const viewDate = ref(selectedDate() ?? new Date());
 const focusedDay = ref<Date | null>(selectedDate() ?? null);
 const rootEl = ref<HTMLElement | null>(null);
+const triggerEl = ref<HTMLButtonElement | null>(null);
 // The calendar panel's level: the day grid or the year grid. The heading
 // click toggles between them (years must be pickable, not only
 // months/days).
 const viewMode = ref<ViewMode>('days');
+
+const PANEL_MAX_HEIGHT = 360;
+
+const { opensUpward, panelMaxHeight, updatePlacement } = useDropdownPlacement({
+    anchor: () => triggerEl.value,
+    isOpen: () => isOpen.value,
+    maxHeight: PANEL_MAX_HEIGHT,
+});
 
 const displayValue = computed(() => toDisplay(props.modelValue));
 
@@ -161,6 +171,7 @@ function open(): void {
     focusedDay.value = selectedDate() ?? new Date();
     viewMode.value = 'days';
     isOpen.value = true;
+    updatePlacement();
 }
 
 function pick(date: Date): void {
@@ -343,6 +354,7 @@ onBeforeUnmount(() => {
     </label>
     <div class="relative">
       <button
+        ref="triggerEl"
         type="button"
         :disabled="props.disabled || undefined"
         class="flex w-full h-10 items-center px-3 pr-9 text-left text-sm border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-surface-dark-secondary text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:border-primary-500 focus:ring-[3px] focus:ring-primary-100 dark:focus:ring-primary-900 outline-none transition-all"
@@ -385,7 +397,9 @@ onBeforeUnmount(() => {
       </button>
       <div
         v-if="isOpen"
-        class="admin-autocomplete-panel absolute top-full left-0 right-0 mt-1 p-3 rounded-lg z-dropdown"
+        class="admin-autocomplete-panel absolute left-0 right-0 p-3 rounded-lg z-dropdown thin-scrollbar overflow-y-auto"
+        :class="opensUpward ? 'bottom-full mb-1' : 'top-full mt-1'"
+        :style="{ maxHeight: `${panelMaxHeight}px` }"
         role="dialog"
         :aria-label="`${labelText} ${monthTitle}`"
         :data-testid="`${props.test_id}-calendar`"

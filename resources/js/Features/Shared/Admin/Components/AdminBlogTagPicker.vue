@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDropdownPlacement } from '@shared-cross/Composables/useDropdownPlacement';
 import { useI18n } from '@shared-cross/Composables/useI18n';
 import { useJsonApi } from '@shared-cross/Composables/useJsonApi';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
@@ -55,6 +56,7 @@ const { get } = useJsonApi();
 
 const TAGS_SEARCH_URL = '/api/blog-tags/search';
 const SEARCH_DEBOUNCE_MS = 300;
+const PANEL_MAX_HEIGHT = 280;
 
 const query = ref('');
 const isOpen = ref(false);
@@ -64,9 +66,21 @@ const highlighted = ref(-1);
 const suggestions = ref<BlogTag[]>([]);
 
 const inputEl = ref<HTMLInputElement | null>(null);
+const anchorEl = ref<HTMLElement | null>(null);
 const listboxId = useId();
 const debounceTimeout = ref<ReturnType<typeof setTimeout> | null>(null);
 let activeRequest: AbortController | null = null;
+
+const { opensUpward, panelMaxHeight, updatePlacement } = useDropdownPlacement({
+    anchor: () => anchorEl.value,
+    isOpen: () => isOpen.value,
+    maxHeight: PANEL_MAX_HEIGHT,
+});
+
+function openPanel(): void {
+    isOpen.value = true;
+    updatePlacement();
+}
 
 const visibleSuggestions = computed(() =>
     suggestions.value.filter(
@@ -118,7 +132,7 @@ function onInput(event: Event): void {
         return;
     }
 
-    isOpen.value = true;
+    openPanel();
     isLoading.value = true;
     hasError.value = false;
 
@@ -252,7 +266,10 @@ onBeforeUnmount(cleanup);
         *
       </span>
     </label>
-    <div class="relative">
+    <div
+      ref="anchorEl"
+      class="relative"
+    >
       <div
         class="flex min-h-10 w-full flex-wrap items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-surface-dark-tertiary px-2 py-1.5 focus-within:border-primary-500"
         :class="{
@@ -297,14 +314,16 @@ onBeforeUnmount(cleanup);
           :aria-invalid="props.error !== null || undefined"
           :data-testid="`${props.test_id}-input`"
           @input="onInput"
-          @focus="isOpen = true"
+          @focus="openPanel"
           @keydown="onKeydown"
         >
       </div>
       <div
         v-if="isOpen"
         :id="listboxId"
-        class="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-surface-dark-secondary border border-slate-200 dark:border-slate-700 rounded-lg shadow-dropdown z-dropdown overflow-hidden"
+        class="absolute left-0 right-0 bg-white dark:bg-surface-dark-secondary border border-slate-200 dark:border-slate-700 rounded-lg shadow-dropdown z-dropdown thin-scrollbar overflow-y-auto"
+        :class="opensUpward ? 'bottom-full mb-1' : 'top-full mt-1'"
+        :style="{ maxHeight: `${panelMaxHeight}px` }"
         role="listbox"
         :data-testid="`${props.test_id}-dropdown`"
       >

@@ -4,6 +4,7 @@
 <script setup lang="ts">
 import type { IconifyJSON } from '@iconify/types';
 import { Icon, type IconifyIcon } from '@iconify/vue';
+import { useDropdownPlacement } from '@shared-cross/Composables/useDropdownPlacement';
 import { useI18n } from '@shared-cross/Composables/useI18n';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 
@@ -48,6 +49,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>();
 const { t } = useI18n();
 
 const PANEL_WIDTH = 288;
+const PANEL_MAX_HEIGHT = 384;
+const PANEL_GAP = 4;
 const PANEL_EDGE_OFFSET = 8;
 const setCache = new Map<IconSet, Record<string, IconSetData>>();
 
@@ -55,13 +58,29 @@ const isOpen = ref(false);
 const isLoadingSet = ref(false);
 const setData = ref<Record<string, IconSetData> | null>(null);
 const query = ref('');
-const panelStyle = ref({ top: '0px', left: '0px' });
+const panelStyle = ref<{
+    left: string;
+    top?: string;
+    bottom?: string;
+    maxHeight: string;
+}>({
+    left: '0px',
+    top: '0px',
+    maxHeight: `${PANEL_MAX_HEIGHT}px`,
+});
 const panelId = useId();
 
 const triggerWrapEl = ref<HTMLElement | null>(null);
 const triggerEl = ref<HTMLButtonElement | null>(null);
 const panelEl = ref<HTMLElement | null>(null);
 const searchEl = ref<HTMLInputElement | null>(null);
+
+const placement = useDropdownPlacement({
+    anchor: () => triggerEl.value,
+    isOpen: () => isOpen.value,
+    maxHeight: PANEL_MAX_HEIGHT,
+    gap: PANEL_GAP,
+});
 
 function loadSet(set: IconSet): void {
     const cached = setCache.get(set);
@@ -189,14 +208,21 @@ function positionPanel(): void {
         return;
     }
 
+    placement.updatePlacement();
+
     const left = Math.max(
         PANEL_EDGE_OFFSET,
         Math.min(rect.left, window.innerWidth - PANEL_WIDTH - PANEL_EDGE_OFFSET),
     );
 
+    const vertical = placement.opensUpward.value
+        ? { bottom: `${window.innerHeight - rect.top + PANEL_GAP}px` }
+        : { top: `${rect.bottom + PANEL_GAP}px` };
+
     panelStyle.value = {
-        top: `${rect.bottom + 4}px`,
+        ...vertical,
         left: `${left}px`,
+        maxHeight: `${placement.panelMaxHeight.value}px`,
     };
 }
 
@@ -352,7 +378,7 @@ onBeforeUnmount(() => {
         v-if="isOpen"
         :id="panelId"
         ref="panelEl"
-        class="fixed w-72 max-h-96 bg-white dark:bg-surface-dark-secondary border border-slate-200 dark:border-slate-700 rounded-lg shadow-dropdown z-dropdown flex flex-col overflow-hidden"
+        class="fixed w-72 bg-white dark:bg-surface-dark-secondary border border-slate-200 dark:border-slate-700 rounded-lg shadow-dropdown z-dropdown flex flex-col overflow-hidden"
         :style="panelStyle"
         :data-testid="`${props.test_id}-panel`"
       >

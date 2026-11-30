@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue';
+import { useDropdownPlacement } from '@shared-cross/Composables/useDropdownPlacement';
 import { useI18n } from '@shared-cross/Composables/useI18n';
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 
@@ -42,11 +43,25 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
+const PANEL_MAX_HEIGHT = 280;
+
 const query = ref('');
 const isOpen = ref(false);
 const highlighted = ref(-1);
 const listboxId = useId();
 const rootEl = ref<HTMLElement | null>(null);
+const anchorEl = ref<HTMLElement | null>(null);
+
+const { opensUpward, panelMaxHeight, updatePlacement } = useDropdownPlacement({
+    anchor: () => anchorEl.value,
+    isOpen: () => isOpen.value,
+    maxHeight: PANEL_MAX_HEIGHT,
+});
+
+function openPanel(): void {
+    isOpen.value = true;
+    updatePlacement();
+}
 
 const selectedProject = computed(() =>
     props.projects.find((project) => project.id === props.modelValue.project_id),
@@ -104,7 +119,7 @@ function onInput(event: Event): void {
         return;
     }
 
-    isOpen.value = true;
+    openPanel();
 }
 
 function selectProject(project: ProjectOption): void {
@@ -200,7 +215,7 @@ onMounted(() => {
 
 function onFocus(): void {
     if (!props.disabled) {
-        isOpen.value = true;
+        openPanel();
     }
 }
 
@@ -246,7 +261,10 @@ function onBlur(): void {
     >
       {{ props.label }}
     </label>
-    <div class="relative">
+    <div
+      ref="anchorEl"
+      class="relative"
+    >
       <input
         type="text"
         role="combobox"
@@ -298,7 +316,9 @@ function onBlur(): void {
       <div
         v-if="isOpen"
         :id="listboxId"
-        class="admin-autocomplete-panel absolute top-full left-0 right-0 mt-1 rounded-lg z-dropdown overflow-hidden"
+        class="admin-autocomplete-panel absolute left-0 right-0 rounded-lg z-dropdown thin-scrollbar overflow-y-auto"
+        :class="opensUpward ? 'bottom-full mb-1' : 'top-full mt-1'"
+        :style="{ maxHeight: `${panelMaxHeight}px` }"
         role="listbox"
         :data-testid="`${props.test_id}-dropdown`"
       >
