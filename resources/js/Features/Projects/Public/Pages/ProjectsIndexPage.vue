@@ -180,24 +180,24 @@ function onViewModeChange(mode: 'grid' | 'list'): void {
    single column with the image beside the content. */
 .projects-grid {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-xl);
 }
 
 @container (min-width: 640px) {
     .projects-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @container (min-width: 980px) {
     .projects-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
 .projects-grid--list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
 }
 </style>
 

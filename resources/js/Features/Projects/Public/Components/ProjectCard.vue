@@ -6,7 +6,7 @@ import { useI18n } from '@shared-cross/Composables/useI18n';
 import PublicBaseButton from '@shared-public/PublicBaseButton.vue';
 import PublicBaseSkeleton from '@shared-public/PublicBaseSkeleton.vue';
 import PublicImagePlaceholder from '@shared-public/PublicImagePlaceholder.vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import type { ProjectCardView } from '../Composables/useProjectsIndexPage';
 import { useProjectsIconsReady } from '../iconRegistration';
@@ -33,6 +33,7 @@ const props = withDefaults(
 
 const { t } = useI18n();
 const analytics = useAnalytics();
+const interacting = ref(false);
 // The Sources GitHub glyph comes from the lazily-registered simple-icons
 // subset — rendering before registration would trigger the Iconify
 // runtime's remote fallback (blocked by CSP).
@@ -90,6 +91,10 @@ function tagHref(tag: ProjectCardView['tech_tags'][number]): string {
     class="card card--hoverable project-card"
     :class="`project-card--${props.variant}`"
     :data-testid="props.test_id"
+    @pointerenter="interacting = true"
+    @pointerleave="interacting = false"
+    @focusin="interacting = true"
+    @focusout="interacting = false"
   >
     <!-- The stretched overlay link keeps the whole card clickable while
          staying a DOM sibling of the card's own links (filter chips and
@@ -102,6 +107,7 @@ function tagHref(tag: ProjectCardView['tech_tags'][number]): string {
     <ProjectCardCarousel
       v-if="props.project.screenshots !== null && props.project.screenshots.length > 0"
       :screenshots="props.project.screenshots"
+      :suspend_auto_advance="interacting"
       :test_id="`${props.test_id}-carousel`"
     />
     <div
@@ -258,6 +264,13 @@ function tagHref(tag: ProjectCardView['tech_tags'][number]): string {
    carousel component's internals. */
 .project-card .project-card-carousel button {
     pointer-events: auto;
+}
+
+/* The click-through carousel layer cannot detect the pointer itself, so
+   the card reveals the arrows of its hover carousel instead. */
+.project-card:hover .project-card-carousel .carousel__arrow,
+.project-card:focus-within .project-card-carousel .carousel__arrow {
+    opacity: 1;
 }
 
 .project-card .card__actions {

@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import HorizontalCarousel from '@shared-public/HorizontalCarousel.vue';
+import HorizontalCarousel from '@shared-public/HorizontalCarousel/HorizontalCarousel.vue';
 
 const ITEMS = [{ id: 1 }, { id: 2 }, { id: 3 }];
 
@@ -57,22 +57,45 @@ describe('HorizontalCarousel', () => {
         expect(wrapper.emitted('change')).toEqual([[1]]);
     });
 
-    it('disables the prev arrow on the first slide and next on the last', async () => {
+    it('fades out and wraps to the last slide when prev is clicked on the first', async () => {
         const wrapper = mount(HorizontalCarousel, {
             props: { items: ITEMS },
         });
 
-        expect(
-            (wrapper.get('[data-testid="carousel-prev"]').element as HTMLButtonElement).disabled,
-        ).toBe(true);
+        await wrapper.get('[data-testid="carousel-prev"]').trigger('click');
+
+        expect(wrapper.get('[data-testid="carousel"]').classes()).toContain('carousel--wrapping');
+        await vi.advanceTimersByTimeAsync(150);
+
+        expect(wrapper.get('[data-testid="carousel"]').classes()).not.toContain(
+            'carousel--wrapping',
+        );
+        expect(wrapper.emitted('change')).toEqual([[2]]);
+    });
+
+    it('fades out and wraps to the first slide when next is clicked on the last', async () => {
+        const wrapper = mount(HorizontalCarousel, {
+            props: { items: ITEMS },
+        });
 
         await wrapper.get('[data-testid="carousel-next"]').trigger('click');
         await wrapper.get('[data-testid="carousel-next"]').trigger('click');
         await wrapper.get('[data-testid="carousel-next"]').trigger('click');
 
-        expect(
-            (wrapper.get('[data-testid="carousel-next"]').element as HTMLButtonElement).disabled,
-        ).toBe(true);
+        expect(wrapper.get('[data-testid="carousel"]').classes()).toContain('carousel--wrapping');
+        await vi.advanceTimersByTimeAsync(150);
+
+        expect(wrapper.emitted('change')).toEqual([[1], [2], [0]]);
+    });
+
+    it('marks the carousel for hover-revealed arrows', () => {
+        const wrapper = mount(HorizontalCarousel, {
+            props: { items: ITEMS, arrows_on_hover: true },
+        });
+
+        expect(wrapper.get('[data-testid="carousel"]').classes()).toContain(
+            'carousel--hover-arrows',
+        );
     });
 
     it('navigates with the keyboard: arrows, Home and End', async () => {
@@ -113,6 +136,18 @@ describe('HorizontalCarousel', () => {
         expect(wrapper.emitted('change')).toEqual([[2]]);
     });
 
+    it('centers the active dot when the slide changes', async () => {
+        const scrollTo = vi.spyOn(Element.prototype, 'scrollTo').mockImplementation(() => {});
+        const wrapper = mount(HorizontalCarousel, {
+            props: { items: ITEMS, show_dots: true },
+        });
+
+        scrollTo.mockClear();
+        await wrapper.get('[data-testid="carousel-dot-2"]').trigger('click');
+
+        expect(scrollTo.mock.instances).toContain(wrapper.get('.carousel__dots').element);
+    });
+
     it('hides the dots for a single item', () => {
         const wrapper = mount(HorizontalCarousel, {
             props: { items: [{ id: 1 }], show_dots: true },
@@ -142,22 +177,58 @@ describe('HorizontalCarousel', () => {
         expect(wrapper.emitted('change')).toEqual([[1], [2]]);
 
         await vi.advanceTimersByTimeAsync(1000);
+        expect(wrapper.emitted('change')).toEqual([[1], [2]]);
+
+        await vi.advanceTimersByTimeAsync(150);
         expect(wrapper.emitted('change')).toEqual([[1], [2], [0]]);
     });
 
-    it('pauses auto-advance while hovered or focused', async () => {
+    it('pauses auto-advance while hovered and resumes after the idle timeout', async () => {
         const wrapper = mount(HorizontalCarousel, {
             props: { items: ITEMS, auto_advance_ms: 1000 },
         });
 
-        const track = wrapper.get('[data-testid="carousel-track"]');
+        const carousel = wrapper.get('[data-testid="carousel"]');
 
-        await track.trigger('mouseenter');
+        await carousel.trigger('pointerenter');
         await vi.advanceTimersByTimeAsync(5000);
         expect(wrapper.emitted('change')).toBeUndefined();
 
-        await track.trigger('mouseleave');
-        await vi.advanceTimersByTimeAsync(1000);
+        await carousel.trigger('pointerleave');
+        await vi.advanceTimersByTimeAsync(2999);
+        expect(wrapper.emitted('change')).toBeUndefined();
+
+        await vi.advanceTimersByTimeAsync(1);
+        expect(wrapper.emitted('change')).toEqual([[1]]);
+    });
+
+    it('restarts auto-advance only after the idle timeout following navigation', async () => {
+        const wrapper = mount(HorizontalCarousel, {
+            props: { items: ITEMS, auto_advance_ms: 1000 },
+        });
+
+        await vi.advanceTimersByTimeAsync(500);
+        await wrapper.get('[data-testid="carousel-next"]').trigger('click');
+        expect(wrapper.emitted('change')).toEqual([[1]]);
+
+        await vi.advanceTimersByTimeAsync(2999);
+        expect(wrapper.emitted('change')).toEqual([[1]]);
+
+        await vi.advanceTimersByTimeAsync(1);
+        expect(wrapper.emitted('change')).toEqual([[1], [2]]);
+    });
+
+    it('suspends auto-advance while the parent reports interaction', async () => {
+        const wrapper = mount(HorizontalCarousel, {
+            props: { items: ITEMS, auto_advance_ms: 1000 },
+        });
+
+        await wrapper.setProps({ suspend_auto_advance: true });
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(wrapper.emitted('change')).toBeUndefined();
+
+        await wrapper.setProps({ suspend_auto_advance: false });
+        await vi.advanceTimersByTimeAsync(3000);
         expect(wrapper.emitted('change')).toEqual([[1]]);
     });
 

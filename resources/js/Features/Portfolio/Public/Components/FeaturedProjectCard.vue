@@ -138,8 +138,9 @@ const overflowNames = computed(
 }
 
 /* The image IS the `.card__image` slot: the global class supplies the
-   16/9 frame, this crops non-16:9 uploads. */
+   16/9 frame, this crops non-16:9 uploads from the top. */
 .project-card__image {
     object-fit: cover;
+    object-position: top;
 }
 </style>

@@ -44,8 +44,6 @@ let pointerStartY = 0;
 
 const total = computed(() => props.images.length);
 const current = computed(() => props.images[activeIndex.value] ?? null);
-const atFirst = computed(() => activeIndex.value <= 0);
-const atLast = computed(() => activeIndex.value >= total.value - 1);
 
 const FOCUSABLE_SELECTOR = [
     'a[href]',
@@ -72,10 +70,10 @@ function goTo(index: number): void {
     }
 }
 
-function setIndex(index: number): void {
+function setIndex(index: number, direction?: 'forward' | 'backward'): void {
     // The transition slides in the direction of travel (the
     // `lightbox-slide-{direction}` Transition name is read from this).
-    slideDirection.value = index > activeIndex.value ? 'forward' : 'backward';
+    slideDirection.value = direction ?? (index > activeIndex.value ? 'forward' : 'backward');
     activeIndex.value = index;
     imageLoading.value = true;
     imageError.value = false;
@@ -83,15 +81,19 @@ function setIndex(index: number): void {
 }
 
 function prev(): void {
-    if (!atFirst.value) {
-        setIndex(activeIndex.value - 1);
+    if (total.value < 2) {
+        return;
     }
+
+    setIndex(activeIndex.value === 0 ? total.value - 1 : activeIndex.value - 1, 'backward');
 }
 
 function next(): void {
-    if (!atLast.value) {
-        setIndex(activeIndex.value + 1);
+    if (total.value < 2) {
+        return;
     }
+
+    setIndex(activeIndex.value === total.value - 1 ? 0 : activeIndex.value + 1, 'forward');
 }
 
 function close(): void {
@@ -300,9 +302,9 @@ onBeforeUnmount(() => {
           </Transition>
 
           <button
+            v-if="total > 1"
             type="button"
             class="lightbox__nav lightbox__nav--prev"
-            :disabled="atFirst"
             :aria-label="t('projects.previous_image')"
             :data-testid="`${props.test_id}-prev`"
             @click="prev"
@@ -314,9 +316,9 @@ onBeforeUnmount(() => {
             />
           </button>
           <button
+            v-if="total > 1"
             type="button"
             class="lightbox__nav lightbox__nav--next"
-            :disabled="atLast"
             :aria-label="t('projects.next_image')"
             :data-testid="`${props.test_id}-next`"
             @click="next"
@@ -485,13 +487,8 @@ onBeforeUnmount(() => {
     transition: background var(--transition-fast);
 }
 
-.lightbox__nav:hover:not(:disabled) {
+.lightbox__nav:hover {
     background: rgb(255 255 255 / 24%);
-}
-
-.lightbox__nav:disabled {
-    opacity: 0.3;
-    cursor: default;
 }
 
 .lightbox__nav--prev {

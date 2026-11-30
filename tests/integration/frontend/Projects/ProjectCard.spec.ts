@@ -16,6 +16,7 @@ vi.mock('@shared-cross/Composables/useAnalytics', () => ({
 }));
 
 import ProjectCard from '@projects/Public/Components/ProjectCard.vue';
+import ProjectCardCarousel from '@projects/Public/Components/ProjectCardCarousel.vue';
 
 const PROJECT = {
     id: 7,
@@ -85,6 +86,33 @@ describe('ProjectCard', () => {
 
         const placeholder = mountCard();
         expect(placeholder.find('[data-testid="project-card-placeholder"]').exists()).toBe(true);
+    });
+
+    it('suspends the card carousel auto-advance while the card is hovered or focused', async () => {
+        const wrapper = mountCard({
+            project: {
+                ...PROJECT,
+                screenshots: [
+                    { image_url: '/assets/projects/ledger-1.png', alt_text: 'Dashboard' },
+                    { image_url: '/assets/projects/ledger-2.png', alt_text: 'Approvals' },
+                ],
+            },
+        });
+        const carousel = wrapper.findComponent(ProjectCardCarousel);
+
+        expect(carousel.props('suspend_auto_advance')).toBe(false);
+
+        await wrapper.trigger('pointerenter');
+        expect(carousel.props('suspend_auto_advance')).toBe(true);
+
+        await wrapper.trigger('pointerleave');
+        expect(carousel.props('suspend_auto_advance')).toBe(false);
+
+        await wrapper.trigger('focusin');
+        expect(carousel.props('suspend_auto_advance')).toBe(true);
+
+        await wrapper.trigger('focusout');
+        expect(carousel.props('suspend_auto_advance')).toBe(false);
     });
 
     it('links the tech tags to the projects tag filter', () => {

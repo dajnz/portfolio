@@ -61,10 +61,9 @@ describe('ScreenshotsGallery', () => {
         expect(
             gallery.findAll('[data-testid^="screenshots-gallery-carousel-dot-"]'),
         ).toHaveLength(2);
-        // The detail gallery keeps the large dots (no compact modifier).
-        expect(gallery.get('[data-testid="screenshots-gallery-carousel"]').classes()).not.toContain(
-            'carousel--compact-dots',
-        );
+
+        const carousel = gallery.get('[data-testid="screenshots-gallery-carousel"]');
+        expect(carousel.classes()).toContain('carousel--hover-arrows');
     });
 
     it('opens the lightbox at the clicked index (chunk load first)', async () => {

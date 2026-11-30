@@ -71,23 +71,27 @@ describe('ProjectLightbox', () => {
         expect(wrapper.findAll('[data-testid^="project-lightbox-thumb-"]')).toHaveLength(3);
     });
 
-    it('disables prev on the first image and next on the last (no wrapping)', async () => {
+    it('hides the prev/next arrows for a single image', () => {
+        const wrapper = mountLightbox({ images: [IMAGES[0]] });
+
+        expect(wrapper.find('[data-testid="project-lightbox-prev"]').exists()).toBe(false);
+        expect(wrapper.find('[data-testid="project-lightbox-next"]').exists()).toBe(false);
+    });
+
+    it('wraps prev from the first image and next from the last', async () => {
         const wrapper = mountLightbox();
 
-        expect(
-            (wrapper.get('[data-testid="project-lightbox-prev"]').element as HTMLButtonElement)
-                .disabled,
-        ).toBe(true);
+        await wrapper.get('[data-testid="project-lightbox-prev"]').trigger('click');
+        expect(wrapper.get('[data-testid="project-lightbox-image"]').attributes('src')).toBe(
+            '/assets/projects/ledger-3.png',
+        );
 
         await wrapper.get('[data-testid="project-lightbox-next"]').trigger('click');
-        await wrapper.get('[data-testid="project-lightbox-next"]').trigger('click');
-        await wrapper.get('[data-testid="project-lightbox-next"]').trigger('click');
+        expect(wrapper.get('[data-testid="project-lightbox-image"]').attributes('src')).toBe(
+            '/assets/projects/ledger-1.png',
+        );
 
-        expect(
-            (wrapper.get('[data-testid="project-lightbox-next"]').element as HTMLButtonElement)
-                .disabled,
-        ).toBe(true);
-        expect(wrapper.emitted('navigate')).toEqual([[1], [2]]);
+        expect(wrapper.emitted('navigate')).toEqual([[2], [0]]);
     });
 
     it('navigates with the keyboard: arrows, Home and End', async () => {
