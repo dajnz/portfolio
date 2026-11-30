@@ -40,53 +40,55 @@ describe('ProjectCardCarousel', () => {
         );
     });
 
-    it('renders the carousel with dots for multiple screenshots', () => {
+    it('renders the carousel without dots for multiple screenshots', () => {
         const wrapper = mountCarousel();
 
         const carousel = wrapper.get('[data-testid="project-card-carousel-carousel"]');
         expect(carousel.findAll('[data-testid^="project-card-carousel-carousel-dot-"]')).toHaveLength(
-            3,
+            0,
         );
         expect(carousel.findAll('img')).toHaveLength(3);
-        // The card variant uses the compact dots (the detail gallery
-        // keeps the larger ones).
-        expect(carousel.classes()).toContain('carousel--compact-dots');
+        expect(carousel.find('[data-testid="project-card-carousel-carousel-next"]').exists()).toBe(
+            true,
+        );
     });
 
-    it('does not navigate (bubble) when an arrow or a dot is clicked', async () => {
+    it('does not navigate (bubble) when an arrow is clicked', async () => {
         const wrapper = mountCarousel();
         const clickSpy = vi.fn();
         wrapper.element.addEventListener('click', clickSpy);
 
         await wrapper.get('[data-testid="project-card-carousel-carousel-next"]').trigger('click');
-        await wrapper.get('[data-testid="project-card-carousel-carousel-dot-2"]').trigger('click');
 
         expect(clickSpy).not.toHaveBeenCalled();
     });
 
-    it('auto-advances every 5 seconds and stops while hovered', async () => {
+    it('auto-advances every 5 seconds and suspends during card interaction', async () => {
         vi.useFakeTimers();
 
         const wrapper = mountCarousel();
 
-        await wrapper
-            .get('[data-testid="project-card-carousel-carousel-track"]')
-            .trigger('mouseenter');
         await vi.advanceTimersByTimeAsync(5000);
-        expect(
-            wrapper
-                .get('[data-testid="project-card-carousel-carousel-slide-0"]')
-                .classes(),
-        ).toContain('is-active');
-
-        await wrapper
-            .get('[data-testid="project-card-carousel-carousel-track"]')
-            .trigger('mouseleave');
-        await vi.advanceTimersByTimeAsync(5000);
-
         expect(
             wrapper
                 .get('[data-testid="project-card-carousel-carousel-slide-1"]')
+                .classes(),
+        ).toContain('is-active');
+
+        await wrapper.setProps({ suspend_auto_advance: true });
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(
+            wrapper
+                .get('[data-testid="project-card-carousel-carousel-slide-1"]')
+                .classes(),
+        ).toContain('is-active');
+
+        await wrapper.setProps({ suspend_auto_advance: false });
+        await vi.advanceTimersByTimeAsync(3000);
+
+        expect(
+            wrapper
+                .get('[data-testid="project-card-carousel-carousel-slide-2"]')
                 .classes(),
         ).toContain('is-active');
 

@@ -1,7 +1,7 @@
 <!-- The lightbox is code-split via a manual dynamic import + `<component :is>` (rather than `defineAsyncComponent`) so the gallery can hold the chunk-loading state and show the skeleton overlay. -->
 <script setup lang="ts">
 import { useI18n } from '@shared-cross/Composables/useI18n';
-import HorizontalCarousel from '@shared-public/HorizontalCarousel.vue';
+import HorizontalCarousel from '@shared-public/HorizontalCarousel/HorizontalCarousel.vue';
 import PublicBaseSkeleton from '@shared-public/PublicBaseSkeleton.vue';
 import { type Component, ref, shallowRef } from 'vue';
 
@@ -69,6 +69,7 @@ function onNavigate(index: number): void {
       item_key="id"
       :show_arrows="true"
       :show_dots="true"
+      arrows_on_hover
       :test_id="`${props.test_id}-carousel`"
       @change="onNavigate"
     >
@@ -143,6 +144,7 @@ function onNavigate(index: number): void {
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
+    object-position: top;
 }
 
 .gallery__caption {

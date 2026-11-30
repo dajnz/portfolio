@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import HorizontalCarousel from '@shared-public/HorizontalCarousel.vue';
+import HorizontalCarousel from '@shared-public/HorizontalCarousel/HorizontalCarousel.vue';
 import PublicBaseSkeleton from '@shared-public/PublicBaseSkeleton.vue';
 import PublicImagePlaceholder from '@shared-public/PublicImagePlaceholder.vue';
 import { computed } from 'vue';
@@ -10,11 +10,13 @@ const props = withDefaults(
     defineProps<{
         screenshots?: ScreenshotView[];
         is_loading?: boolean;
+        suspend_auto_advance?: boolean;
         test_id?: string;
     }>(),
     {
         screenshots: () => [],
         is_loading: false,
+        suspend_auto_advance: false,
         test_id: 'project-card-carousel',
     },
 );
@@ -52,10 +54,9 @@ const activeScreenshot = computed(() => props.screenshots[0] ?? null);
         :items="props.screenshots"
         item_key="image_url"
         :show_arrows="true"
-        :show_dots="true"
         :auto_advance_ms="5000"
+        :suspend_auto_advance="props.suspend_auto_advance"
         arrows_on_hover
-        compact_dots
         :test_id="`${props.test_id}-carousel`"
       >
         <template #default="{ item, index }">
@@ -93,6 +94,7 @@ const activeScreenshot = computed(() => props.screenshots[0] ?? null);
     width: 100%;
     aspect-ratio: 16 / 9;
     object-fit: cover;
+    object-position: top;
 }
 
 .project-card-carousel__image--placeholder {
