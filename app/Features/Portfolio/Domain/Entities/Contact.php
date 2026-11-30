@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Features\Portfolio\Domain\Entities;
 
 use App\Features\Portfolio\Domain\ValueObjects\ContactTranslation;
+use App\Features\Portfolio\Domain\ValueObjects\ContactUrl;
 use App\Features\Shared\Domain\BaseEntity;
 use App\Features\Shared\Domain\ValueObjects\ContactIcon;
 use App\Features\Shared\Domain\ValueObjects\SortOrder;
@@ -21,6 +22,8 @@ final class Contact extends BaseEntity
 {
     private readonly ?ContactIcon $icon;
 
+    private readonly ?ContactUrl $url;
+
     private readonly SortOrder $sortOrder;
 
     /**
@@ -31,14 +34,14 @@ final class Contact extends BaseEntity
         private readonly string $value,
         ?string $icon,
         private readonly bool $includeInResume,
-        private readonly ?string $url,
+        ?string $url,
         int $sortOrder,
         private readonly array $translations,
     ) {
         $this->assertValidValue($value);
-        $this->assertValidUrl($url);
 
         $this->icon = $icon === null ? null : new ContactIcon($icon);
+        $this->url = $url === null ? null : new ContactUrl($url);
         $this->sortOrder = new SortOrder($sortOrder);
     }
 
@@ -64,7 +67,7 @@ final class Contact extends BaseEntity
 
     public function toUrl(): ?string
     {
-        return $this->url;
+        return $this->url?->toValue();
     }
 
     public function toSortOrder(): int
@@ -111,17 +114,6 @@ final class Contact extends BaseEntity
     {
         if ($value === '') {
             throw new InvalidArgumentException('Contact value must not be empty.');
-        }
-    }
-
-    private function assertValidUrl(?string $url): void
-    {
-        if ($url === null) {
-            return;
-        }
-
-        if (filter_var($url, FILTER_VALIDATE_URL) === false) {
-            throw new InvalidArgumentException("Contact url must be a valid URL, got \"{$url}\".");
         }
     }
 }

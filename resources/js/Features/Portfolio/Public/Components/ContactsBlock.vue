@@ -29,6 +29,12 @@ const iconsReady = usePublicIconsReady();
 
 const skeletonLinks = [0, 1, 2];
 
+const NEW_TAB_URL_PATTERN = /^https?:\/\//i;
+
+function opensInNewTab(link: ContactLinkView): boolean {
+    return link.url !== null && NEW_TAB_URL_PATTERN.test(link.url);
+}
+
 const COPY_FEEDBACK_MS = 1500;
 const copiedId = ref<number | null>(null);
 let copyTimer: ReturnType<typeof setTimeout> | null = null;
@@ -111,6 +117,8 @@ onBeforeUnmount(() => {
             <component
               :is="link.url ? 'a' : 'span'"
               :href="link.url ?? undefined"
+              :target="opensInNewTab(link) ? '_blank' : undefined"
+              :rel="opensInNewTab(link) ? 'noopener' : undefined"
               class="contact-link"
               :data-testid="`${props.test_id}-link-${link.id}`"
             >

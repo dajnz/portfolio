@@ -81,5 +81,7 @@ test.describe('landing page', () => {
         await expect(contacts).toContainText('hello@e2e.dev');
         await expect(contacts).toContainText('@e2e_dev');
         await expect(page.locator('[data-testid^="landing-contacts-block-link-"]')).toHaveCount(3);
+        await expect(page.getByTestId('landing-contacts-block-link-1')).toHaveAttribute('target', '_blank');
+        await expect(page.getByTestId('landing-contacts-block-link-2')).not.toHaveAttribute('target');
     });
 });

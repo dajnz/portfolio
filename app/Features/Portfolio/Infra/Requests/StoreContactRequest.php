@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Portfolio\Infra\Requests;
 
+use App\Features\Portfolio\Infra\Rules\ContactUrlRule;
 use App\Features\Shared\Infra\Services\ActiveLocaleService;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -25,7 +26,7 @@ final class StoreContactRequest extends FormRequest
         $rules = [
             'value' => ['required', 'string', 'max:255'],
             'icon' => ['nullable', 'string', 'max:100'],
-            'url' => ['nullable', 'string', 'url', 'max:500'],
+            'url' => ['nullable', 'string', 'max:500', new ContactUrlRule()],
             'include_in_resume' => ['boolean'],
             'sort_order' => ['integer', 'min:0'],
         ];
