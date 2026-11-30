@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue';
+import { useDropdownPlacement } from '@shared-cross/Composables/useDropdownPlacement';
 import { useI18n } from '@shared-cross/Composables/useI18n';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 
@@ -69,14 +70,19 @@ const PANEL_GAP = 4;
 const isOpen = ref(false);
 const highlighted = ref(-1);
 const query = ref('');
-const opensUpward = ref(false);
-const panelMaxHeight = ref(PANEL_MAX_HEIGHT);
 const searchTimeout = ref<ReturnType<typeof setTimeout> | null>(null);
 const controlEl = ref<HTMLElement | null>(null);
 const triggerEl = ref<HTMLButtonElement | null>(null);
 const searchEl = ref<HTMLInputElement | null>(null);
 
 const listboxId = useId();
+
+const { opensUpward, panelMaxHeight, updatePlacement } = useDropdownPlacement({
+    anchor: () => triggerEl.value,
+    isOpen: () => isOpen.value,
+    maxHeight: PANEL_MAX_HEIGHT,
+    gap: PANEL_GAP,
+});
 
 const triggerClass = computed(() =>
     isOpen.value ? 'border-primary-500 ring-[3px] ring-primary-100 dark:ring-primary-900' : '',
@@ -168,37 +174,14 @@ function selectOption(option: DropdownOption): void {
 
 // A panel opening below a trigger near the viewport bottom would extend
 // the document past its footer (an absolutely positioned box contributes
-// to the scrollable overflow) — flip it above the trigger when the space
-// below cannot fit the panel, and cap its height to the larger side.
-function updatePanelPlacement(): void {
-    const rect = triggerEl.value?.getBoundingClientRect();
-
-    if (rect === undefined) {
-        return;
-    }
-
-    const spaceBelow = window.innerHeight - rect.bottom - PANEL_GAP;
-    const spaceAbove = rect.top - PANEL_GAP;
-
-    opensUpward.value = spaceBelow < PANEL_MAX_HEIGHT && spaceAbove > spaceBelow;
-    panelMaxHeight.value = Math.min(
-        PANEL_MAX_HEIGHT,
-        Math.max(0, Math.max(spaceBelow, spaceAbove)),
-    );
-}
-
-function onViewportChange(): void {
-    if (isOpen.value) {
-        updatePanelPlacement();
-    }
-}
-
+// to the scrollable overflow) — the shared placement flips it above the
+// trigger when the space below cannot fit it, and caps its height.
 function open(): void {
     if (props.disabled) {
         return;
     }
 
-    updatePanelPlacement();
+    updatePlacement();
     isOpen.value = true;
     highlighted.value = initialHighlightIndex();
 
@@ -309,8 +292,6 @@ function onDocumentClick(event: MouseEvent): void {
 
 onMounted(() => {
     document.addEventListener('click', onDocumentClick);
-    window.addEventListener('resize', onViewportChange);
-    window.addEventListener('scroll', onViewportChange, true);
 });
 
 onBeforeUnmount(() => {
@@ -319,8 +300,6 @@ onBeforeUnmount(() => {
     }
 
     document.removeEventListener('click', onDocumentClick);
-    window.removeEventListener('resize', onViewportChange);
-    window.removeEventListener('scroll', onViewportChange, true);
 });
 </script>
 
