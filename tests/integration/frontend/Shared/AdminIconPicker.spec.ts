@@ -24,6 +24,26 @@ async function openPanel(wrapper: VueWrapper): Promise<void> {
     await flushPromises();
 }
 
+// jsdom's viewport is 768px high — the panel placement is relative to it.
+function stubTriggerRect(wrapper: VueWrapper, top: number, bottom: number): void {
+    wrapper.get('[data-testid="icon-picker"]').element.getBoundingClientRect = () =>
+        ({
+            top,
+            bottom,
+            left: 0,
+            right: 300,
+            width: 300,
+            height: bottom - top,
+            x: 0,
+            y: top,
+            toJSON: () => ({}),
+        }) as DOMRect;
+}
+
+function panelElement(wrapper: VueWrapper): HTMLElement {
+    return wrapper.get('[data-testid="icon-picker-panel"]').element as HTMLElement;
+}
+
 describe('AdminIconPicker', () => {
     beforeEach(() => {
         setActivePinia(createPinia());
@@ -56,6 +76,44 @@ describe('AdminIconPicker', () => {
             'Search icons...',
         );
         expect(document.activeElement).toBe(wrapper.get('[data-testid="icon-picker-search"]').element);
+    });
+
+    it('opens the panel below the trigger when there is room', async () => {
+        const wrapper = mountIconPicker();
+
+        stubTriggerRect(wrapper, 100, 140);
+        await openPanel(wrapper);
+
+        const panel = panelElement(wrapper);
+
+        expect(panel.style.top).toBe('144px');
+        expect(panel.style.bottom).toBe('');
+        expect(panel.style.maxHeight).toBe('384px');
+    });
+
+    it('opens the panel above the trigger when the space below cannot fit it', async () => {
+        const wrapper = mountIconPicker();
+
+        stubTriggerRect(wrapper, 700, 740);
+        await openPanel(wrapper);
+
+        const panel = panelElement(wrapper);
+
+        expect(panel.style.bottom).toBe('72px');
+        expect(panel.style.top).toBe('');
+        expect(panel.style.maxHeight).toBe('384px');
+    });
+
+    it('caps the panel height to the space below the trigger', async () => {
+        const wrapper = mountIconPicker();
+
+        stubTriggerRect(wrapper, 200, 400);
+        await openPanel(wrapper);
+
+        const panel = panelElement(wrapper);
+
+        expect(panel.style.top).toBe('404px');
+        expect(panel.style.maxHeight).toBe('364px');
     });
 
     it('shows the mixed technical set (heroicons + simple-icons) in a flat list', async () => {
