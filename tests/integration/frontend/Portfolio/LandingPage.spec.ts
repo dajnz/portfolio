@@ -419,6 +419,8 @@ describe('LandingPage', () => {
         const github = wrapper.get('[data-testid="landing-contacts-block-link-1"]');
         expect(github.element.tagName).toBe('A');
         expect(github.attributes('href')).toBe('https://github.com/alex');
+        expect(github.attributes('target')).toBe('_blank');
+        expect(github.attributes('rel')).toBe('noopener');
         expect(github.text()).toContain('octocat');
 
         const telegram = wrapper.get('[data-testid="landing-contacts-block-link-2"]');
@@ -429,6 +431,27 @@ describe('LandingPage', () => {
         );
 
         expect(wrapper.find('[data-testid="landing-feedback-form"]').exists()).toBe(true);
+    });
+
+    it('keeps a mailto contact in the current tab', async () => {
+        const wrapper = mountPage({
+            contacts: [
+                {
+                    id: 1,
+                    name: 'Email',
+                    icon: 'simple-icons:gmail',
+                    value: 'hello@example.com',
+                    url: 'mailto:hello@example.com',
+                },
+            ],
+        });
+        await flush();
+
+        const email = wrapper.get('[data-testid="landing-contacts-block-link-1"]');
+        expect(email.element.tagName).toBe('A');
+        expect(email.attributes('href')).toBe('mailto:hello@example.com');
+        expect(email.attributes('target')).toBeUndefined();
+        expect(email.attributes('rel')).toBeUndefined();
     });
 
     it('copies the contact url via the copy button and flashes the check icon', async () => {
