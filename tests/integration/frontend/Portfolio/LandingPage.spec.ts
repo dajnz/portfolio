@@ -335,6 +335,56 @@ describe('LandingPage', () => {
         expect(plainTag.attributes('href')).toBeUndefined();
     });
 
+    it('caps the featured card tech tags at three with a "+N" overflow badge', async () => {
+        const wrapper = mountPage({
+            featured_projects: [
+                {
+                    ...LANDING_PROPS.featured_projects[0],
+                    tech_tags: [
+                        { id: 11, name: 'Laravel', icon: 'devicon:laravel' },
+                        { id: 12, name: 'PostgreSQL', icon: 'devicon:postgresql' },
+                        { id: 13, name: 'Redis', icon: 'devicon:redis' },
+                        { id: 14, name: 'Docker', icon: 'devicon:docker' },
+                        { id: 15, name: 'Vue 3', icon: 'devicon:vuejs' },
+                    ],
+                },
+            ],
+        });
+        await flush();
+
+        const card = wrapper.get('[data-testid="landing-featured-section-card-1"]');
+        expect(card.findAll('.tech-skill-tag')).toHaveLength(3);
+
+        const overflow = card.get(
+            '[data-testid="landing-featured-section-card-1-tags-overflow"]',
+        );
+        expect(overflow.text()).toBe('+2');
+        expect(overflow.attributes('aria-label')).toBe('And 2 more: Docker, Vue 3');
+        expect(overflow.attributes('title')).toBe('Docker, Vue 3');
+    });
+
+    it('hides the overflow badge when the featured card has three or fewer tags', async () => {
+        const wrapper = mountPage({
+            featured_projects: [
+                {
+                    ...LANDING_PROPS.featured_projects[0],
+                    tech_tags: [
+                        { id: 11, name: 'Laravel', icon: 'devicon:laravel' },
+                        { id: 12, name: 'PostgreSQL', icon: 'devicon:postgresql' },
+                        { id: 13, name: 'Redis', icon: 'devicon:redis' },
+                    ],
+                },
+            ],
+        });
+        await flush();
+
+        const card = wrapper.get('[data-testid="landing-featured-section-card-1"]');
+        expect(card.findAll('.tech-skill-tag')).toHaveLength(3);
+        expect(card.find('[data-testid="landing-featured-section-card-1-tags-overflow"]').exists()).toBe(
+            false,
+        );
+    });
+
     it('shows "View all projects" only when more projects exist beyond featured', async () => {
         const withMore = mountPage();
         await flush();

@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import TechSkillTag from '@shared-cross/Components/TechSkillTag.vue';
+import { useI18n } from '@shared-cross/Composables/useI18n';
 import PublicImagePlaceholder from '@shared-public/PublicImagePlaceholder.vue';
+import { computed } from 'vue';
 
 import type { FeaturedProjectView } from '../Composables/useLandingPage';
 import { usePublicIconsReady } from '../iconRegistration';
+
+const MAX_VISIBLE_TAGS = 3;
 
 const props = withDefaults(
     defineProps<{
@@ -18,7 +22,20 @@ const props = withDefaults(
     },
 );
 
+const { t } = useI18n();
 const iconsReady = usePublicIconsReady();
+
+const visibleTags = computed(() => props.project?.tech_tags.slice(0, MAX_VISIBLE_TAGS) ?? []);
+const overflowCount = computed(() =>
+    Math.max(0, (props.project?.tech_tags.length ?? 0) - MAX_VISIBLE_TAGS),
+);
+const overflowNames = computed(
+    () =>
+        props.project?.tech_tags
+            .slice(MAX_VISIBLE_TAGS)
+            .map((tag) => tag.name)
+            .join(', ') ?? '',
+);
 </script>
 
 <template>
@@ -63,12 +80,21 @@ const iconsReady = usePublicIconsReady();
         class="card__tags project-card__tags"
       >
         <TechSkillTag
-          v-for="tag in props.project.tech_tags"
+          v-for="tag in visibleTags"
           :key="tag.id"
           :skill="tag"
           :linked="props.tags_linked"
           :href="props.tags_linked ? `/projects?tags=${tag.id}` : undefined"
         />
+        <span
+          v-if="overflowCount > 0"
+          class="project-card__tag-overflow"
+          :aria-label="t('projects.more_tags', { count: overflowCount, names: overflowNames })"
+          :title="overflowNames"
+          :data-testid="`${props.test_id}-tags-overflow`"
+        >
+          +{{ overflowCount }}
+        </span>
       </div>
     </div>
   </div>
@@ -93,6 +119,22 @@ const iconsReady = usePublicIconsReady();
 .project-card__tags {
     position: relative;
     z-index: 2;
+}
+
+/* The "+N" overflow chip mirrors the TechSkillTag look (the shared
+   component's scoped styles cannot reach this element — its own scope
+   attribute belongs to this component). */
+.project-card__tag-overflow {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2em 0.65em;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-medium);
+    color: var(--color-text-secondary);
+    background: var(--color-bg-inactive);
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-full);
+    white-space: nowrap;
 }
 
 /* The image IS the `.card__image` slot: the global class supplies the
