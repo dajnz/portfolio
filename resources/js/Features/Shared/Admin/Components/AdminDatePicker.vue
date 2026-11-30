@@ -216,9 +216,10 @@ function toggleYearView(): void {
     viewMode.value = 'years';
 }
 
+// Switching the year resets the day grid to January of that year.
 function pickYear(year: number): void {
-    viewDate.value = new Date(year, viewDate.value.getMonth(), 1);
-    focusedDay.value = new Date(year, viewDate.value.getMonth(), 1);
+    viewDate.value = new Date(year, 0, 1);
+    focusedDay.value = new Date(year, 0, 1);
     viewMode.value = 'days';
 }
 

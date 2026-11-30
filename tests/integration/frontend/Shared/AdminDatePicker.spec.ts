@@ -130,16 +130,20 @@ describe('AdminDatePicker', () => {
         expect(wrapper.find('[data-testid="date-year-2029"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid="date-day-10-04-2026"]').exists()).toBe(false);
 
-        // Picking a year returns to the day grid of that year — the same
-        // month (April) — so a day pick emits the new year.
+        // Picking a year returns to the day grid of that year, reset to
+        // January — the previous month is not carried over — so a day
+        // pick emits a January date of the new year.
         await wrapper.get('[data-testid="date-year-2020"]').trigger('click');
 
         expect(wrapper.find('[data-testid="date-years"]').exists()).toBe(false);
-        expect(wrapper.find('[data-testid="date-day-10-04-2020"]').exists()).toBe(true);
+        expect(wrapper.get('[data-testid="date-month-title"]').text()).toContain('(1)');
+        expect(wrapper.get('[data-testid="date-month-title"]').text()).toContain('2020');
+        expect(wrapper.find('[data-testid="date-day-01-01-2020"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="date-day-10-04-2020"]').exists()).toBe(false);
 
-        await wrapper.get('[data-testid="date-day-10-04-2020"]').trigger('click');
+        await wrapper.get('[data-testid="date-day-01-01-2020"]').trigger('click');
 
-        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2020-04-10']);
+        expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2020-01-01']);
     });
 
     it('shifts the decade with the prev/next buttons in the year grid (ADR-0024)', async () => {
@@ -197,6 +201,6 @@ describe('AdminDatePicker', () => {
         await nextTick();
 
         expect(wrapper.find('[data-testid="date-calendar"]').exists()).toBe(true);
-        expect(wrapper.find('[data-testid="date-day-10-04-2020"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="date-day-01-01-2020"]').exists()).toBe(true);
     });
 });
