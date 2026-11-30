@@ -11,6 +11,7 @@ vi.mock('@inertiajs/vue3', () => ({
 
 import { useI18n } from '@shared-cross/Composables/useI18n';
 import { useLocaleStore } from '@shared-cross/Stores/localeStore';
+import { isNavigationPromptSuppressed } from '@shared-cross/Utils/navigationPrompt';
 
 describe('useI18n', () => {
     beforeEach(() => {
@@ -77,11 +78,16 @@ describe('useI18n', () => {
         const { setLocale } = useI18n();
         const store = useLocaleStore();
 
+        reloadMock.mockImplementationOnce(() => {
+            expect(isNavigationPromptSuppressed()).toBe(true);
+        });
+
         setLocale('ru');
 
         expect(store.locale).toBe('ru');
         expect(document.cookie).toContain('locale=ru');
         expect(reloadMock).toHaveBeenCalledOnce();
+        expect(isNavigationPromptSuppressed()).toBe(false);
     });
 
     it('ignores unsupported locales without reloading', () => {

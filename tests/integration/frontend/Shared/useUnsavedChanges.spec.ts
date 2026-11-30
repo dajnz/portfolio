@@ -11,6 +11,10 @@ vi.mock('@inertiajs/vue3', () => ({
 }));
 
 import { useUnsavedChanges, type UnsavedChangesGuard } from '@shared-cross/Composables/useUnsavedChanges';
+import {
+    isNavigationPromptSuppressed,
+    withoutNavigationPrompt,
+} from '@shared-cross/Utils/navigationPrompt';
 
 function beforeGuard(): (event: { preventDefault: () => void }) => void {
     const calls = onMock.mock.calls as unknown as Array<
@@ -135,6 +139,39 @@ describe('useUnsavedChanges', () => {
 
         expect(confirmMock).toHaveBeenCalledOnce();
         expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('skips the Inertia prompt for a visit wrapped in withoutNavigationPrompt', async () => {
+        const form = reactive({ title: 'Draft' });
+        track(form);
+        form.title = 'Changed';
+        await nextTick();
+
+        const confirmMock = vi.spyOn(window, 'confirm');
+        const event = { preventDefault: vi.fn() };
+
+        withoutNavigationPrompt(() => beforeGuard()(event));
+
+        expect(confirmMock).not.toHaveBeenCalled();
+        expect(event.preventDefault).not.toHaveBeenCalled();
+        expect(isNavigationPromptSuppressed()).toBe(false);
+    });
+
+    it('restores the prompt after the suppressed visit', async () => {
+        const form = reactive({ title: 'Draft' });
+        track(form);
+        form.title = 'Changed';
+        await nextTick();
+
+        withoutNavigationPrompt(() => {});
+
+        const confirmMock = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        const event = { preventDefault: vi.fn() };
+
+        beforeGuard()(event);
+
+        expect(confirmMock).toHaveBeenCalledOnce();
+        expect(event.preventDefault).toHaveBeenCalledOnce();
     });
 
     it('never prompts when the form is clean', () => {
