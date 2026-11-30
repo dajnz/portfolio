@@ -294,7 +294,7 @@ describe('ProjectFormPage', () => {
         }), expect.any(Object));
 
         // The empty screenshot and detail rows are dropped before the
-        // submit (the backend's `required_with` rules).
+        // submit (the backend's required child-field rules).
         const payload = postMock.mock.calls[0][1] as Record<string, unknown>;
         expect(payload.screenshots).toEqual([]);
         expect(payload.detail_items).toEqual([]);
@@ -339,6 +339,101 @@ describe('ProjectFormPage', () => {
                 description: { en: 'Docker Swarm replicas.', ru: 'Реплики Docker Swarm.' },
             },
         ]);
+    });
+
+    it('submits an incomplete detail item so the server can validate the missing icon', async () => {
+        putMock.mockResolvedValue({});
+        const wrapper = mountForm({ project: { ...PROJECT, detail_items: [] } });
+
+        await wrapper.get('[data-testid="project-form-page-engineering-details-add"]').trigger('click');
+        await nextTick();
+        const items = wrapper.findAllComponents({ name: 'EngineeringDetailItem' });
+        items[0].vm.$emit('update:modelValue', {
+            ...items[0].props('modelValue'),
+            title: { en: 'Scaling', ru: 'Масштабирование' },
+            description: { en: 'Replicas', ru: 'Реплики' },
+        });
+        await nextTick();
+
+        await wrapper.get('[data-testid="project-form-page-form"]').trigger('submit');
+
+        const payload = putMock.mock.calls[0][1] as Record<string, unknown>;
+        expect(payload.detail_items).toEqual([
+            {
+                icon: null,
+                title: { en: 'Scaling', ru: 'Масштабирование' },
+                description: { en: 'Replicas', ru: 'Реплики' },
+            },
+        ]);
+    });
+
+    it('submits an incomplete screenshot so the server can validate the missing image', async () => {
+        putMock.mockResolvedValue({});
+        const wrapper = mountForm({ project: { ...PROJECT, screenshots: [] } });
+
+        await wrapper.get('[data-testid="project-form-page-add-screenshot"]').trigger('click');
+        await nextTick();
+        await wrapper
+            .get('[data-testid="project-form-page-screenshot-0-title-en"]')
+            .setValue('Overview');
+        await nextTick();
+
+        await wrapper.get('[data-testid="project-form-page-form"]').trigger('submit');
+
+        const payload = putMock.mock.calls[0][1] as Record<string, unknown>;
+        expect(payload.screenshots).toEqual([
+            {
+                image: null,
+                title: { en: 'Overview', ru: '' },
+                description: { en: '', ru: '' },
+            },
+        ]);
+    });
+
+    it('expands a collapsed engineering detail row when its error arrives', async () => {
+        putMock.mockImplementation((_url, _payload, options) => {
+            options.onError?.({ 'detail_items.0.icon': 'The Icon field is required.' });
+        });
+        const wrapper = mountForm();
+
+        await wrapper.get('[data-testid="project-form-page-title-en"]').setValue('Changed Title');
+        await nextTick();
+        expect(
+            wrapper.find('[data-testid="project-form-page-engineering-details-item-0-collapsed"]').exists(),
+        ).toBe(true);
+
+        await wrapper.get('[data-testid="project-form-page-form"]').trigger('submit');
+        await nextTick();
+
+        expect(
+            wrapper.find('[data-testid="project-form-page-engineering-details-item-0-expanded"]').exists(),
+        ).toBe(true);
+        expect(
+            wrapper.get('[data-testid="project-form-page-engineering-details-item-0-icon-error"]').text(),
+        ).toBe('The Icon field is required.');
+    });
+
+    it('expands a collapsed screenshot row and shows its image error', async () => {
+        putMock.mockImplementation((_url, _payload, options) => {
+            options.onError?.({
+                'screenshots.0.image': 'The Screenshot Image field is required.',
+            });
+        });
+        const wrapper = mountForm();
+
+        await wrapper.get('[data-testid="project-form-page-title-en"]').setValue('Changed Title');
+        await nextTick();
+        expect(
+            wrapper.find('[data-testid="project-form-page-screenshot-0-collapsed"]').exists(),
+        ).toBe(true);
+
+        await wrapper.get('[data-testid="project-form-page-form"]').trigger('submit');
+        await nextTick();
+
+        expect(
+            wrapper.find('[data-testid="project-form-page-screenshot-0-expanded"]').exists(),
+        ).toBe(true);
+        expect(wrapper.text()).toContain('The Screenshot Image field is required.');
     });
 
     it('reorders screenshots via the keyboard move buttons (accessibility.md:35-44)', async () => {

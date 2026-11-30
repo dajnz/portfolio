@@ -67,6 +67,31 @@ watch(
     },
 );
 
+watch(
+    () => props.errors,
+    (errors) => {
+        const indexes = Object.keys(errors)
+            .map((key) => key.match(/^detail_items\.(\d+)\./)?.[1])
+            .filter((index): index is string => index !== undefined);
+
+        if (indexes.length === 0) {
+            return;
+        }
+
+        const next = new Set(expandedUids.value);
+
+        for (const index of indexes) {
+            const row = props.modelValue[Number(index)];
+
+            if (row !== undefined) {
+                next.add(row.uid);
+            }
+        }
+
+        expandedUids.value = next;
+    },
+);
+
 function isExpanded(uid: string): boolean {
     return expandedUids.value.has(uid);
 }

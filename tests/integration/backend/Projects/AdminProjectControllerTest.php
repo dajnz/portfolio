@@ -508,6 +508,31 @@ describe('AdminProjectController', function (): void {
             ->and($detailItem->translations()->where('locale', 'ru')->first()->title)->toBe('Тестирование');
     });
 
+    it('rejects engineering detail items without an icon and screenshots without an image', function (): void {
+        $this->loginAsAdmin($this->createAdmin());
+
+        $this->post('/admin/projects', projectPayload([
+            'detail_items' => [
+                [
+                    'icon' => null,
+                    'title' => ['en' => 'Testing', 'ru' => 'Тестирование'],
+                    'description' => ['en' => 'Full suite.', 'ru' => 'Полный набор тестов.'],
+                ],
+            ],
+            'screenshots' => [
+                [
+                    'image' => null,
+                    'title' => ['en' => 'Overview', 'ru' => 'Обзор'],
+                    'description' => ['en' => 'The dashboard.', 'ru' => 'Панель управления.'],
+                ],
+            ],
+        ]))->assertRedirect()
+            ->assertSessionHasErrors([
+                'detail_items.0.icon' => 'The Icon field is required.',
+                'screenshots.0.image' => 'The Screenshot Image field is required.',
+            ]);
+    });
+
     it('keeps published_at null on store when the project is published via the form', function (): void {
         $this->loginAsAdmin($this->createAdmin());
 

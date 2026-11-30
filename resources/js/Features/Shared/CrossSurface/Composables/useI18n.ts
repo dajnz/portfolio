@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/vue3';
 import { type Locale, SUPPORTED_LOCALES, useLocaleStore } from '@shared-cross/Stores/localeStore';
+import { withoutNavigationPrompt } from '@shared-cross/Utils/navigationPrompt';
 import { IntlMessageFormat } from 'intl-messageformat';
 import { computed } from 'vue';
 import en from '@/lang/en.json';
@@ -85,8 +86,9 @@ export function useI18n(): {
             document.cookie = `${LOCALE_COOKIE}=${next};path=/;max-age=${LOCALE_COOKIE_MAX_AGE};SameSite=Lax`;
         }
 
-        // Reload the page with fresh server-side props.
-        router.reload();
+        // Reload the page with fresh server-side props. The visit preserves
+        // the component state, so the unsaved-changes prompt is unnecessary.
+        withoutNavigationPrompt(() => router.reload());
     }
 
     return { locale, t, setLocale };

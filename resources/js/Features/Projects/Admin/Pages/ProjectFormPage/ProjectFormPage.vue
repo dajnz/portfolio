@@ -250,42 +250,58 @@ function onSlugChange(value: string): void {
     slugTouched.value = true;
 }
 
+function isBlankScreenshot(row: ScreenshotRow): boolean {
+    return (
+        (row.image === null || row.image === '') &&
+        SUPPORTED_LOCALES.every((code) => (row.title[code] ?? '').trim() === '') &&
+        SUPPORTED_LOCALES.every((code) => (row.description[code] ?? '').trim() === '')
+    );
+}
+
+function isBlankDetailItem(row: EngineeringDetailRow): boolean {
+    return (
+        (row.icon === null || row.icon === '') &&
+        SUPPORTED_LOCALES.every((code) => (row.title[code] ?? '').trim() === '') &&
+        SUPPORTED_LOCALES.every((code) => (row.description[code] ?? '').trim() === '')
+    );
+}
+
+function trimTrailingBlankRows<T>(rows: T[], isBlank: (row: T) => boolean): T[] {
+    const trimmed = [...rows];
+
+    while (trimmed.length > 0 && isBlank(trimmed[trimmed.length - 1])) {
+        trimmed.pop();
+    }
+
+    return trimmed;
+}
+
 function submittableScreenshots(): Array<{
     id?: number;
-    image: string;
+    image: string | null;
     title: Record<string, string>;
     description: Record<string, string>;
 }> {
-    return form.screenshots
-        .filter((row) => row.image !== null && row.image !== '')
-        .map((row) => ({
-            ...(row.id !== undefined ? { id: row.id } : {}),
-            image: row.image as string,
-            title: row.title,
-            description: row.description,
-        }));
+    return trimTrailingBlankRows(form.screenshots, isBlankScreenshot).map((row) => ({
+        ...(row.id !== undefined ? { id: row.id } : {}),
+        image: row.image,
+        title: row.title,
+        description: row.description,
+    }));
 }
 
 function submittableDetailItems(): Array<{
     id?: number;
-    icon: string;
+    icon: string | null;
     title: Record<string, string>;
     description: Record<string, string>;
 }> {
-    return form.detail_items
-        .filter(
-            (row) =>
-                row.icon !== null &&
-                row.icon !== '' &&
-                SUPPORTED_LOCALES.some((code) => (row.title[code] ?? '').trim() !== '') &&
-                SUPPORTED_LOCALES.some((code) => (row.description[code] ?? '').trim() !== ''),
-        )
-        .map((row) => ({
-            ...(row.id !== undefined ? { id: row.id } : {}),
-            icon: row.icon as string,
-            title: row.title,
-            description: row.description,
-        }));
+    return trimTrailingBlankRows(form.detail_items, isBlankDetailItem).map((row) => ({
+        ...(row.id !== undefined ? { id: row.id } : {}),
+        icon: row.icon,
+        title: row.title,
+        description: row.description,
+    }));
 }
 
 function save(): void {
@@ -452,6 +468,7 @@ function save(): void {
         <ProjectMediaSection
           :screenshots="form.screenshots"
           :locale="activeLocale"
+          :errors="errors"
           :disabled="isSaving"
           :test_id="props.test_id"
           @update:screenshots="(rows) => (form.screenshots = rows)"

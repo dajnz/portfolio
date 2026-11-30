@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/vue3';
+import { isNavigationPromptSuppressed } from '@shared-cross/Utils/navigationPrompt';
 import isEqual from 'lodash-es/isEqual';
 import { getCurrentScope, isRef, onScopeDispose, type Ref, ref, toRaw, watch } from 'vue';
 
@@ -54,6 +55,10 @@ export function useUnsavedChanges(
     };
 
     const onInertiaBefore = (event: { preventDefault: () => void }): void => {
+        if (isNavigationPromptSuppressed()) {
+            return;
+        }
+
         if (suppressVisit) {
             suppressVisit = false;
             return;
