@@ -89,12 +89,12 @@ final class StoreProjectRequest extends FormRequest
             'tech_tags' => ['nullable', 'array'],
             'tech_tags.*' => ['integer', 'exists:skills,id'],
             'screenshots' => ['nullable', 'array'],
-            'screenshots.*.image' => ['required_with:screenshots', 'string', 'max:255'],
+            'screenshots.*.image' => ['required', 'string', 'max:255'],
             'screenshots.*.title.*' => ['nullable', 'string', 'max:500'],
             'screenshots.*.description.*' => ['nullable', 'string', 'max:500'],
             'detail_items' => ['nullable', 'array'],
             'detail_items.*.icon' => [
-                'required_with:detail_items',
+                'required',
                 'string',
                 'max:100',
                 'regex:/^[a-zA-Z0-9\-]+:[a-zA-Z0-9\-]+$/',
@@ -107,8 +107,8 @@ final class StoreProjectRequest extends FormRequest
             $rules["full_description.$locale"] = ['nullable', 'string'];
             $rules["problem.$locale"] = ['nullable', 'string'];
             $rules["solution.$locale"] = ['nullable', 'string'];
-            $rules["detail_items.*.title.$locale"] = ['required_with:detail_items', 'string', 'max:200'];
-            $rules["detail_items.*.description.$locale"] = ['required_with:detail_items', 'string', 'max:2000'];
+            $rules["detail_items.*.title.$locale"] = ['required', 'string', 'max:200'];
+            $rules["detail_items.*.description.$locale"] = ['required', 'string', 'max:2000'];
         }
 
         return $rules;
@@ -170,7 +170,11 @@ final class StoreProjectRequest extends FormRequest
      */
     public function attributes(): array
     {
-        $attributes = [];
+        $attributes = [
+            'detail_items.*.icon' => __('admin.projects.icon'),
+            'screenshots.*.image' => __('admin.projects.screenshot_image'),
+        ];
+
         foreach ($this->activeLocales() as $locale) {
             $suffix = ' ['.strtoupper($locale).']';
             $attributes["title.$locale"] = __('admin.projects.title').$suffix;
@@ -178,6 +182,8 @@ final class StoreProjectRequest extends FormRequest
             $attributes["full_description.$locale"] = __('admin.projects.full_description').$suffix;
             $attributes["problem.$locale"] = __('admin.projects.problem').$suffix;
             $attributes["solution.$locale"] = __('admin.projects.solution').$suffix;
+            $attributes["detail_items.*.title.$locale"] = __('common.title').$suffix;
+            $attributes["detail_items.*.description.$locale"] = __('common.description').$suffix;
         }
 
         return $attributes;
