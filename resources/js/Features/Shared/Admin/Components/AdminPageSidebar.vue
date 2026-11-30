@@ -59,8 +59,10 @@ const { t } = useI18n();
 // `mobile_open` never affects the desktop appearance.
 const asideClass = computed(() => [
     'w-full flex-col shrink-0 bg-sidebar text-sidebar-text',
+    'thin-scrollbar-dark',
     'fixed inset-x-0 bottom-0 top-16 z-overlay overflow-y-auto',
     'lg:sticky lg:inset-x-auto lg:bottom-auto lg:z-auto lg:w-64 lg:h-[calc(100vh-4rem)]',
+    'lg:[scrollbar-gutter:stable]',
     props.mobile_open ? 'flex' : 'hidden lg:flex',
 ]);
 

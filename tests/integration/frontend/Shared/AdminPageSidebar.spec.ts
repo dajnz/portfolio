@@ -54,6 +54,14 @@ describe('AdminPageSidebar', () => {
         expect(aside.attributes('id')).toBe('admin-mobile-menu');
     });
 
+    it('scrolls with the thin dark scrollbar and a reserved desktop gutter', () => {
+        const aside = mountSidebar().get('[data-testid="admin-sidebar"]');
+
+        expect(aside.classes()).toContain('overflow-y-auto');
+        expect(aside.classes()).toContain('thin-scrollbar-dark');
+        expect(aside.classes()).toContain('lg:[scrollbar-gutter:stable]');
+    });
+
     it('hides the element below lg unless mobile_open is set', async () => {
         const wrapper = mountSidebar();
 
