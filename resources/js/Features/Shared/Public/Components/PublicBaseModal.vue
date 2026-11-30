@@ -222,6 +222,29 @@ onBeforeUnmount(() => {
     box-shadow: var(--shadow-xl);
 }
 
+/* Firefox lacks ::-webkit-scrollbar; Chromium ignores the pseudo-elements
+   once the standard properties are set, so they are scoped to Firefox. */
+@supports (-moz-appearance: none) {
+    .base-modal__panel {
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-text-tertiary) transparent;
+    }
+}
+
+.base-modal__panel::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.base-modal__panel::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: var(--color-text-tertiary);
+}
+
+.base-modal__panel::-webkit-scrollbar-track {
+    background: transparent;
+}
+
 .base-modal__panel--sm {
     max-width: 440px;
 }
@@ -232,7 +255,7 @@ onBeforeUnmount(() => {
 
 .base-modal__header {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-md);
     margin-bottom: var(--space-lg);
