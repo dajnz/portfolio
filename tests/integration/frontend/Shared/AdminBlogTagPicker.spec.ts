@@ -19,6 +19,21 @@ function mountTagPicker(props = {}, slots = {}, options = {}) {
     });
 }
 
+// jsdom's viewport is 768px high — the dropdown placement is relative to it.
+function rect(top: number, bottom: number): DOMRect {
+    return {
+        top,
+        bottom,
+        left: 0,
+        right: 300,
+        width: 300,
+        height: bottom - top,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+    } as DOMRect;
+}
+
 describe('AdminBlogTagPicker', () => {
     beforeEach(() => {
         setActivePinia(createPinia());
@@ -29,6 +44,7 @@ describe('AdminBlogTagPicker', () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.unstubAllGlobals();
+        vi.restoreAllMocks();
     });
 
     it('opens the dropdown on focus with the start-typing hint', async () => {
@@ -38,6 +54,24 @@ describe('AdminBlogTagPicker', () => {
 
         expect(wrapper.find('[data-testid="blog-tag-picker-dropdown"]').exists()).toBe(true);
         expect(wrapper.text()).toContain('Start typing to search');
+    });
+
+    it('opens the dropdown above the field when the space below cannot fit it', async () => {
+        const wrapper = mountTagPicker();
+
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect(700, 740));
+        await wrapper.get('[data-testid="blog-tag-picker-input"]').trigger('focus');
+
+        expect(wrapper.get('[data-testid="blog-tag-picker-dropdown"]').classes()).toContain('bottom-full');
+    });
+
+    it('opens the dropdown below the field when there is room', async () => {
+        const wrapper = mountTagPicker();
+
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect(100, 140));
+        await wrapper.get('[data-testid="blog-tag-picker-input"]').trigger('focus');
+
+        expect(wrapper.get('[data-testid="blog-tag-picker-dropdown"]').classes()).toContain('top-full');
     });
 
     it('renders the selected tags as pills with a type-based variant', () => {

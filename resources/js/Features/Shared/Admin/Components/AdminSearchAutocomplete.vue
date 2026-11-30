@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
+import { useDropdownPlacement } from '@shared-cross/Composables/useDropdownPlacement';
 import { useI18n } from '@shared-cross/Composables/useI18n';
 import { useJsonApi } from '@shared-cross/Composables/useJsonApi';
 import { formatShortDate } from '@shared-cross/Utils/dateTime';
@@ -41,6 +42,8 @@ const emit = defineEmits<{ submit: [query: string] }>();
 
 const { t } = useI18n();
 
+const PANEL_MAX_HEIGHT = 280;
+
 const query = ref('');
 const isOpen = ref(false);
 const isLoading = ref(false);
@@ -49,10 +52,22 @@ const highlighted = ref(-1);
 const results = ref<SearchResultItem[]>([]);
 
 const inputEl = ref<HTMLInputElement | null>(null);
+const anchorEl = ref<HTMLElement | null>(null);
 const listboxId = useId();
 const debounceTimeout = ref<ReturnType<typeof setTimeout> | null>(null);
 const closeTimeout = ref<ReturnType<typeof setTimeout> | null>(null);
 let activeRequest: AbortController | null = null;
+
+const { opensUpward, panelMaxHeight, updatePlacement } = useDropdownPlacement({
+    anchor: () => anchorEl.value,
+    isOpen: () => isOpen.value,
+    maxHeight: PANEL_MAX_HEIGHT,
+});
+
+function openDropdown(): void {
+    isOpen.value = true;
+    updatePlacement();
+}
 
 function resultLabel(item: SearchResultItem): string {
     const value = item[props.result_label_key];
@@ -111,7 +126,7 @@ function onInput(event: Event): void {
 
     // The skeleton shows immediately on the first keystroke; the fetch
     // itself waits for the debounce.
-    isOpen.value = true;
+    openDropdown();
     isLoading.value = true;
     hasError.value = false;
 
@@ -216,7 +231,10 @@ onBeforeUnmount(cleanup);
 </script>
 
 <template>
-  <div class="relative">
+  <div
+    ref="anchorEl"
+    class="relative"
+  >
     <input
       ref="inputEl"
       type="search"
@@ -230,14 +248,16 @@ onBeforeUnmount(cleanup);
       :aria-activedescendant="isOpen && highlighted >= 0 ? `${listboxId}-option-${highlighted}` : undefined"
       :data-testid="`${props.test_id}-input`"
       @input="onInput"
-      @focus="isOpen = true"
+      @focus="openDropdown"
       @blur="onBlur"
       @keydown="onKeydown"
     >
     <div
       v-if="isOpen && query.trim() !== ''"
       :id="listboxId"
-      class="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-surface-dark-secondary border border-slate-200 dark:border-slate-700 rounded-lg shadow-dropdown z-dropdown overflow-hidden"
+      class="absolute left-0 right-0 bg-white dark:bg-surface-dark-secondary border border-slate-200 dark:border-slate-700 rounded-lg shadow-dropdown z-dropdown thin-scrollbar overflow-y-auto"
+      :class="opensUpward ? 'bottom-full mb-1' : 'top-full mt-1'"
+      :style="{ maxHeight: `${panelMaxHeight}px` }"
       role="listbox"
       :data-testid="`${props.test_id}-dropdown`"
     >

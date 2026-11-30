@@ -12,6 +12,22 @@ function mountPicker(props: Record<string, unknown> = {}) {
     });
 }
 
+// jsdom's viewport is 768px high — the calendar placement is relative to it.
+function stubFieldRect(wrapper: ReturnType<typeof mountPicker>, top: number, bottom: number): void {
+    wrapper.get('[data-testid="date-field"]').element.getBoundingClientRect = () =>
+        ({
+            top,
+            bottom,
+            left: 0,
+            right: 300,
+            width: 300,
+            height: bottom - top,
+            x: 0,
+            y: top,
+            toJSON: () => ({}),
+        }) as DOMRect;
+}
+
 describe('AdminDatePicker', () => {
     beforeEach(() => {
         setActivePinia(createPinia());
@@ -140,6 +156,24 @@ describe('AdminDatePicker', () => {
 
         expect(wrapper.find('[data-testid="date-year-2020"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid="date-year-2029"]').exists()).toBe(true);
+    });
+
+    it('opens the calendar above the field when the space below cannot fit it', async () => {
+        const wrapper = mountPicker();
+
+        stubFieldRect(wrapper, 700, 740);
+        await wrapper.get('[data-testid="date-field"]').trigger('click');
+
+        expect(wrapper.get('[data-testid="date-calendar"]').classes()).toContain('bottom-full');
+    });
+
+    it('opens the calendar below the field when there is room', async () => {
+        const wrapper = mountPicker();
+
+        stubFieldRect(wrapper, 100, 140);
+        await wrapper.get('[data-testid="date-field"]').trigger('click');
+
+        expect(wrapper.get('[data-testid="date-calendar"]').classes()).toContain('top-full');
     });
 
     it('keeps the calendar open when a year click removes the button mid-dispatch (ADR-0024)', async () => {

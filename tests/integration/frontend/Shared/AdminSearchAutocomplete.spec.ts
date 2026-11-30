@@ -25,6 +25,21 @@ function mountSearchAutocomplete(props = {}, slots = {}, options = {}) {
     });
 }
 
+// jsdom's viewport is 768px high — the dropdown placement is relative to it.
+function rect(top: number, bottom: number): DOMRect {
+    return {
+        top,
+        bottom,
+        left: 0,
+        right: 300,
+        width: 300,
+        height: bottom - top,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+    } as DOMRect;
+}
+
 describe('AdminSearchAutocomplete', () => {
     beforeEach(() => {
         setActivePinia(createPinia());
@@ -36,6 +51,7 @@ describe('AdminSearchAutocomplete', () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.unstubAllGlobals();
+        vi.restoreAllMocks();
     });
 
     it('opens the dropdown state on focus', async () => {
@@ -44,6 +60,28 @@ describe('AdminSearchAutocomplete', () => {
         await wrapper.get('[data-testid="search-autocomplete-input"]').trigger('focus');
 
         expect(wrapper.get('[data-testid="search-autocomplete-input"]').attributes('aria-expanded')).toBe('true');
+    });
+
+    it('opens the dropdown above the field when the space below cannot fit it', async () => {
+        const wrapper = mountSearchAutocomplete();
+
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect(700, 740));
+        await wrapper.get('[data-testid="search-autocomplete-input"]').setValue('lar');
+
+        expect(wrapper.get('[data-testid="search-autocomplete-dropdown"]').classes()).toContain(
+            'bottom-full',
+        );
+    });
+
+    it('opens the dropdown below the field when there is room', async () => {
+        const wrapper = mountSearchAutocomplete();
+
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect(100, 140));
+        await wrapper.get('[data-testid="search-autocomplete-input"]').setValue('lar');
+
+        expect(wrapper.get('[data-testid="search-autocomplete-dropdown"]').classes()).toContain(
+            'top-full',
+        );
     });
 
     it('shows the skeleton immediately on the first keystroke before the debounce fires', async () => {
