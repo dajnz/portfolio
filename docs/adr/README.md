@@ -58,6 +58,7 @@ Source code and the OpenAPI specs (`docs/openapi/`) reference these as
 | [0046](0046-project-media-screenshots-only.md) | Project media — screenshots as the single media concept |
 | [0047](0047-async-card-thumbnails.md) | Async card thumbnails for project screenshots and article lead images |
 | [0048](0048-commit-message-gates-on-push-and-merge.md) | Commit-message gates on push and merge |
+| [0049](0049-carousel-controls-dots-and-crop-alignment.md) | Carousel controls, dot overflow and screenshot crop alignment |
 
 ## Format
 

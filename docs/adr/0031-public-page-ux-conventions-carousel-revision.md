@@ -1,6 +1,6 @@
 # ADR-0031: Public page UX conventions (carousel navigation revision)
 
-- **Status:** Accepted
+- **Status:** Accepted; carousel bullet amended by ADR-0049
 - **Date:** 2026-10-12
 - **Source:** ADR-0025 (carried forward); this change revises the carousel bullet.
 - **Supersedes:** ADR-0025
