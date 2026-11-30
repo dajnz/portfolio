@@ -45,6 +45,16 @@ describe('Contact', function (): void {
         makeContact(['sort_order' => -1]);
     })->throws(InvalidArgumentException::class);
 
+    it('accepts a mailto url', function (): void {
+        $contact = makeContact(['url' => 'mailto:hello@example.com']);
+
+        expect($contact->toUrl())->toBe('mailto:hello@example.com');
+    });
+
+    it('rejects a malformed mailto url', function (): void {
+        makeContact(['url' => 'mailto:not-an-email']);
+    })->throws(InvalidArgumentException::class);
+
     it('resolves the name per locale with an en fallback', function (): void {
         $contact = makeContact();
 

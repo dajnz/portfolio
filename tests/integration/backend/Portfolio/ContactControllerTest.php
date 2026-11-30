@@ -69,6 +69,22 @@ describe('ContactController', function (): void {
             ->and(ContactTranslationModel::query()->where('locale', 'ru')->first()->name)->toBe('Гитхаб');
     });
 
+    it('stores a contact with a mailto url', function (): void {
+        $this->loginAsAdmin($this->createAdmin());
+
+        $this->post('/admin/contacts', [
+            'name' => ['en' => 'Email', 'ru' => 'Почта'],
+            'value' => 'hello@example.com',
+            'icon' => 'simple-icons:gmail',
+            'url' => 'mailto:hello@example.com',
+            'include_in_resume' => true,
+            'sort_order' => 1,
+        ])->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        expect(ContactModel::query()->first()->url)->toBe('mailto:hello@example.com');
+    });
+
     it('reflects a stored contact in the paginated total immediately (ADR-0024)', function (): void {
         $this->loginAsAdmin($this->createAdmin());
 
@@ -163,5 +179,16 @@ describe('ContactController', function (): void {
             'url' => 'not-a-url',
         ])->assertRedirect()
             ->assertSessionHasErrors(['value', 'url', 'name.ru']);
+    });
+
+    it('rejects a malformed mailto url', function (): void {
+        $this->loginAsAdmin($this->createAdmin());
+
+        $this->post('/admin/contacts', [
+            'name' => ['en' => 'Email'],
+            'value' => 'hello@example.com',
+            'url' => 'mailto:not-an-email',
+        ])->assertRedirect()
+            ->assertSessionHasErrors('url');
     });
 });
