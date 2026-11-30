@@ -12,7 +12,7 @@ import { useReorder } from '@shared-cross/Composables/useReorder';
 import { useToast } from '@shared-cross/Composables/useToast';
 import { SUPPORTED_LOCALES } from '@shared-cross/Stores/localeStore';
 import { randomUuid } from '@shared-cross/Utils/randomUuid';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 
 // A type alias (not an interface) — SortableList's `modelValue` is
 // `Record<string, unknown>[]` and type aliases receive the implicit
@@ -29,10 +29,12 @@ const props = withDefaults(
     defineProps<{
         screenshots: ScreenshotRow[];
         locale: string;
+        errors?: Record<string, string>;
         disabled: boolean;
         test_id?: string;
     }>(),
     {
+        errors: () => ({}),
         test_id: 'project-media-section',
     },
 );
@@ -64,6 +66,35 @@ function previewFileFor(image: string | null): UploadedFile | null {
         file_name: image.split('/').pop() ?? image,
     };
 }
+
+function imageError(index: number): string | null {
+    return props.errors[`screenshots.${index}.image`] ?? null;
+}
+
+watch(
+    () => props.errors,
+    (errors) => {
+        const indexes = Object.keys(errors)
+            .map((key) => key.match(/^screenshots\.(\d+)\./)?.[1])
+            .filter((index): index is string => index !== undefined);
+
+        if (indexes.length === 0) {
+            return;
+        }
+
+        const next = new Set(expandedScreenshots.value);
+
+        for (const index of indexes) {
+            const row = props.screenshots[Number(index)];
+
+            if (row !== undefined) {
+                next.add(row.uid);
+            }
+        }
+
+        expandedScreenshots.value = next;
+    },
+);
 
 async function uploadImage(file: File, entityType: string): Promise<string | null> {
     try {
@@ -420,6 +451,7 @@ function onScreenshotHeaderClick(uid: string): void {
                         :model-value="previewFileFor((item as unknown as ScreenshotRow).image)"
                         :label="t('admin.projects.screenshot_image')"
                         accept="image/*"
+                        :error="imageError(index)"
                         :is_loading="isUploading"
                         :test_id="`${props.test_id}-screenshot-${index}-dropzone`"
                         @update:model-value="
