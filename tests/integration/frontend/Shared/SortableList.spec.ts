@@ -372,6 +372,23 @@ describe('SortableList', () => {
         );
     });
 
+    it('wraps the empty slot in the mouse-transparent drop-target node', async () => {
+        const wrapper = mount(SortableList, {
+            props: { modelValue: [], test_id: 'empty-list' },
+            slots: {
+                empty: '<p data-testid="empty-msg">No items</p>',
+            },
+        });
+
+        const emptyWrapper = wrapper.get('[data-testid="empty-list"] > .sortable-list__empty');
+
+        expect(emptyWrapper.find('[data-testid="empty-msg"]').exists()).toBe(true);
+
+        await wrapper.setProps({ modelValue: [ITEMS[0]] });
+
+        expect(wrapper.find('.sortable-list__empty').exists()).toBe(false);
+    });
+
     it('shows the cross-list preview in the target list and finalizes it on drop (5.2 rework)', async () => {
         const source = mountList({
             list_id: 'list-a',

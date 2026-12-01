@@ -271,11 +271,16 @@ const containerAxisClass = computed(() =>
       />
     </SortableListItem>
     <!-- Empty-state content (the empty-group message lives INSIDE the
-         drop target so cross-group drops land on it). -->
-    <slot
+         drop target so cross-group drops land on it). The wrapper stays
+         mouse-transparent: the browser hit-tests the hovered node, and
+         the cross-list preview insertion unmounts this slot mid-drag —
+         a hit-testable hint would abort the drop right above it. -->
+    <li
       v-if="items.length === 0"
-      name="empty"
-    />
+      class="sortable-list__empty"
+    >
+      <slot name="empty" />
+    </li>
   </ul>
 </template>
 
@@ -290,5 +295,9 @@ const containerAxisClass = computed(() =>
 
 .sortable-list--horizontal {
     flex-flow: row wrap;
+}
+
+.sortable-list__empty {
+    pointer-events: none;
 }
 </style>
