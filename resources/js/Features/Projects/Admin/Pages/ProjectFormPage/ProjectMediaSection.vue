@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue';
+import type { DetailScreenshotView } from '@projects/Public/Composables/useProjectDetailPage';
+import ProjectLightbox from '@projects-public/ProjectLightbox/ProjectLightbox.vue';
 import AdminBaseButton from '@shared-admin/AdminBaseButton.vue';
 import AdminBaseCard from '@shared-admin/AdminBaseCard.vue';
 import AdminBaseInput from '@shared-admin/AdminBaseInput.vue';
@@ -12,7 +14,7 @@ import { useReorder } from '@shared-cross/Composables/useReorder';
 import { useToast } from '@shared-cross/Composables/useToast';
 import { SUPPORTED_LOCALES } from '@shared-cross/Stores/localeStore';
 import { randomUuid } from '@shared-cross/Utils/randomUuid';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 // A type alias (not an interface) — SortableList's `modelValue` is
 // `Record<string, unknown>[]` and type aliases receive the implicit
@@ -49,6 +51,10 @@ const { post: jsonPost } = useJsonApi();
 const { move, canMoveUp, canMoveDown } = useReorder();
 
 const isUploading = ref(false);
+const previewOpen = ref(false);
+const previewImage = ref<DetailScreenshotView | null>(null);
+const previewTrigger = ref<HTMLElement | null>(null);
+const previewImages = computed(() => (previewImage.value === null ? [] : [previewImage.value]));
 
 // Collapsed-by-default screenshots: the
 // expanded-uid set; a drag-end click must not toggle a row, so header
@@ -122,6 +128,23 @@ async function uploadScreenshot(row: ScreenshotRow, file: File): Promise<void> {
     }
 
     setScreenshotImage(row, path);
+}
+
+function onPreviewClick(row: ScreenshotRow, event: MouseEvent): void {
+    if (row.image === null || !(event.currentTarget instanceof HTMLElement)) {
+        return;
+    }
+
+    const title = screenshotLabel(row);
+    previewImage.value = {
+        id: row.id ?? 0,
+        image_url: `/assets/${row.image}`,
+        alt_text: title,
+        title,
+        description: '',
+    };
+    previewTrigger.value = event.currentTarget;
+    previewOpen.value = true;
 }
 
 function setScreenshotImage(row: ScreenshotRow, path: string | null): void {
@@ -331,6 +354,15 @@ function onScreenshotHeaderClick(uid: string): void {
                 >
                   <AdminBaseButton
                     variant="icon-only"
+                    icon="heroicons:eye"
+                    :disabled="props.disabled || (item as unknown as ScreenshotRow).image === null"
+                    :aria-disabled="props.disabled || (item as unknown as ScreenshotRow).image === null"
+                    :aria-label="t('admin.projects.preview_screenshot')"
+                    :test_id="`${props.test_id}-screenshot-${index}-preview`"
+                    @click="onPreviewClick(item as unknown as ScreenshotRow, $event)"
+                  />
+                  <AdminBaseButton
+                    variant="icon-only"
                     icon="heroicons:chevron-up"
                     :disabled="props.disabled || !canMoveUp(index)"
                     :aria-disabled="props.disabled || !canMoveUp(index)"
@@ -461,7 +493,24 @@ function onScreenshotHeaderClick(uid: string): void {
                           )
                         "
                         @upload="uploadScreenshot(item as unknown as ScreenshotRow, $event)"
-                      />
+                      >
+                        <div
+                          v-if="(item as unknown as ScreenshotRow).image !== null"
+                          class="flex justify-center"
+                        >
+                          <AdminBaseButton
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            icon="heroicons:eye"
+                            icon_position="left"
+                            :test_id="`${props.test_id}-screenshot-${index}-preview-expanded`"
+                            @click="onPreviewClick(item as unknown as ScreenshotRow, $event)"
+                          >
+                            {{ t('admin.projects.preview_screenshot') }}
+                          </AdminBaseButton>
+                        </div>
+                      </DropzoneUpload>
                     </div>
                     <div class="sm:col-span-2">
                       <AdminBaseInput
@@ -514,4 +563,13 @@ function onScreenshotHeaderClick(uid: string): void {
       </div>
     </div>
   </AdminBaseCard>
+
+  <ProjectLightbox
+    v-if="previewImage !== null"
+    v-model="previewOpen"
+    :images="previewImages"
+    :start_index="0"
+    :return_focus_el="previewTrigger"
+    test_id="project-media-section-preview"
+  />
 </template>
