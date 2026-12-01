@@ -29,16 +29,25 @@ describe('AdminBaseTextarea', () => {
         expect(wrapper.emitted('update:modelValue')).toEqual([['text']]);
     });
 
-    it('shows the character counter when character_counter and max are set', async () => {
+    it('shows the character counter when character_counter and maxlength are set', async () => {
         const wrapper = mount(AdminBaseTextarea, {
-            props: { modelValue: 'ab', max: 10, character_counter: true },
+            props: { modelValue: 'ab', maxlength: 10, character_counter: true },
         });
 
         expect(wrapper.get('[data-testid="base-textarea"]').attributes('maxlength')).toBe('10');
         expect(wrapper.get('.text-right').text()).toBe('2/10');
     });
 
-    it('hides the counter when max is undefined even with character_counter', () => {
+    it('applies maxlength without the character counter', () => {
+        const wrapper = mount(AdminBaseTextarea, {
+            props: { modelValue: '', maxlength: 300 },
+        });
+
+        expect(wrapper.get('[data-testid="base-textarea"]').attributes('maxlength')).toBe('300');
+        expect(wrapper.find('.text-right').exists()).toBe(false);
+    });
+
+    it('hides the counter when maxlength is undefined even with character_counter', () => {
         const wrapper = mount(AdminBaseTextarea, {
             props: { modelValue: '', character_counter: true },
         });
