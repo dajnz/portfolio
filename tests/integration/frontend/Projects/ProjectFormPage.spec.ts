@@ -238,6 +238,14 @@ describe('ProjectFormPage', () => {
         );
     });
 
+    it('caps the brief description at the backend character limit', () => {
+        const wrapper = mountForm();
+
+        expect(
+            wrapper.get('[data-testid="project-form-page-brief-en"]').attributes('maxlength'),
+        ).toBe('300');
+    });
+
     it('switches the locale-bound fields when the active tab changes', async () => {
         const wrapper = mountForm();
         const tabs = wrapper.findComponent({ name: 'LocaleTabs' });

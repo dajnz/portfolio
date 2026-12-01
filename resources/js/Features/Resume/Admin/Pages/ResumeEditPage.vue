@@ -400,7 +400,7 @@ function cancel(): void {
                 :label="t('admin.resume.about_me_text')"
                 :placeholder="t('admin.resume.about_me_fallback')"
                 :help="t('admin.resume.about_me_fallback')"
-                :max="1000"
+                :maxlength="1000"
                 :character_counter="true"
                 :disabled="isSaving || isAutoSaving"
                 :test_id="`${props.test_id}-about-${activeLocale}`"
