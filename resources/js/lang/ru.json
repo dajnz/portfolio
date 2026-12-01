@@ -423,6 +423,7 @@
             "no_projects": "Проектов пока нет.",
             "no_projects_match": "По вашим фильтрам проектов не найдено.",
             "preview": "Предпросмотр",
+            "preview_screenshot": "Просмотреть скриншот",
             "problem": "Проблема",
             "published": "Опубликовано",
             "relations": "Связи",
@@ -838,11 +839,13 @@
         "toggle_menu": "Переключить меню"
     },
     "projects": {
+        "actual_size": "Реальный размер",
         "close_lightbox": "Закрыть просмотр",
         "could_not_load": "Не удалось загрузить проекты.",
         "engineering_details": "Инженерные детали",
         "featured": "Избранное",
         "filter_by_tags": "Фильтр по тегам...",
+        "fit_to_screen": "Вписать в экран",
         "grid_view": "Вид сеткой",
         "hide_filters": "Скрыть фильтры",
         "lightbox_label": "Просмотр изображения",

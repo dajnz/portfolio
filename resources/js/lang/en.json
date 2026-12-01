@@ -423,6 +423,7 @@
             "no_projects": "No projects yet.",
             "no_projects_match": "No projects match your filters.",
             "preview": "Preview",
+            "preview_screenshot": "Preview screenshot",
             "problem": "Problem",
             "published": "Published",
             "relations": "Relations",
@@ -838,11 +839,13 @@
         "toggle_menu": "Toggle menu"
     },
     "projects": {
+        "actual_size": "Actual size",
         "close_lightbox": "Close lightbox",
         "could_not_load": "Could not load projects.",
         "engineering_details": "Engineering Details",
         "featured": "Featured",
         "filter_by_tags": "Filter by tags...",
+        "fit_to_screen": "Fit to screen",
         "grid_view": "Grid view",
         "hide_filters": "Hide filters",
         "lightbox_label": "Image lightbox",
