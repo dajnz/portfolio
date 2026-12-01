@@ -230,6 +230,7 @@ return [
         'add_screenshot' => 'Добавить скриншот',
         'remove_screenshot' => 'Удалить скриншот',
         'screenshot_untitled' => 'Скриншот без названия',
+        'preview_screenshot' => 'Просмотреть скриншот',
         'click_to_collapse' => 'Нажмите, чтобы свернуть',
         'expand_all' => 'Развернуть все',
         'collapse_all' => 'Свернуть все',

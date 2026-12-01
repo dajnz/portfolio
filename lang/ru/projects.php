@@ -44,4 +44,6 @@ return [
     'previous_image' => 'Предыдущее изображение',
     'next_image' => 'Следующее изображение',
     'view_image' => 'Смотреть изображение {number}: {title}',
+    'actual_size' => 'Реальный размер',
+    'fit_to_screen' => 'Вписать в экран',
 ];

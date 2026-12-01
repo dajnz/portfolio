@@ -48,4 +48,6 @@ return [
     'previous_image' => 'Previous image',
     'next_image' => 'Next image',
     'view_image' => 'View image {number}: {title}',
+    'actual_size' => 'Actual size',
+    'fit_to_screen' => 'Fit to screen',
 ];

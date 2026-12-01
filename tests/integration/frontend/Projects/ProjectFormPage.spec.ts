@@ -606,6 +606,20 @@ describe('ProjectFormPage', () => {
         );
     });
 
+    it('opens the screenshot preview in the lightbox from the collapsed row', async () => {
+        const wrapper = mountForm();
+
+        await wrapper.get('[data-testid="project-form-page-screenshot-0-preview"]').trigger('click');
+        await nextTick();
+
+        expect(
+            wrapper.get('[data-testid="project-media-section-preview-image"]').attributes('src'),
+        ).toBe('/assets/projects/shot1.png');
+        expect(
+            wrapper.get('[data-testid="project-media-section-preview-caption"] h3').text(),
+        ).toBe('Listing');
+    });
+
     it('collapses the expanded screenshot on header click', async () => {
         const wrapper = mountForm();
 

@@ -1,8 +1,11 @@
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
-import ProjectLightbox from '@projects/Public/Components/ProjectLightbox.vue';
+import ProjectLightbox from '@projects/Public/Components/ProjectLightbox/ProjectLightbox.vue';
+
+enableAutoUnmount(afterEach);
 
 const IMAGES = [
     {
@@ -140,6 +143,69 @@ describe('ProjectLightbox', () => {
         expect(wrapper.get('[data-testid="project-lightbox-broken"]').text()).toBe(
             'Ledger dashboard',
         );
+    });
+
+    it('renders the title and description on stacked caption lines with full-text title attributes', () => {
+        const wrapper = mountLightbox();
+        const caption = wrapper.get('[data-testid="project-lightbox-caption"]');
+
+        expect(caption.get('h3').attributes('title')).toBe('Dashboard');
+        expect(caption.get('p').attributes('title')).toBe('Invoice queue at a glance.');
+        expect(caption.element.children[0]?.tagName).toBe('H3');
+        expect(caption.element.children[1]?.tagName).toBe('P');
+        expect(caption.element.children).toHaveLength(2);
+    });
+
+    it('toggles the actual-size viewport when the image is larger than the stage', async () => {
+        const wrapper = mountLightbox();
+        const image = wrapper.get('[data-testid="project-lightbox-image"]');
+
+        Object.defineProperty(image.element, 'naturalWidth', { value: 2400, configurable: true });
+        Object.defineProperty(image.element, 'naturalHeight', { value: 1600, configurable: true });
+        await image.trigger('load');
+
+        const zoom = wrapper.get('[data-testid="project-lightbox-zoom"]');
+        expect(zoom.attributes('aria-pressed')).toBe('false');
+        expect(zoom.attributes('aria-label')).toBe('Actual size');
+
+        await zoom.trigger('click');
+        expect(wrapper.get('.lightbox__viewport').classes()).toContain(
+            'lightbox__viewport--actual-size',
+        );
+        expect(wrapper.get('[data-testid="project-lightbox-zoom"]').attributes('aria-pressed')).toBe(
+            'true',
+        );
+        expect(wrapper.get('[data-testid="project-lightbox-zoom"]').attributes('aria-label')).toBe(
+            'Fit to screen',
+        );
+
+        await wrapper.get('[data-testid="project-lightbox-zoom"]').trigger('click');
+        expect(wrapper.get('.lightbox__viewport').classes()).not.toContain(
+            'lightbox__viewport--actual-size',
+        );
+    });
+
+    it('keeps keyboard navigation and Escape working after entering actual-size mode', async () => {
+        const wrapper = mountLightbox();
+        const image = wrapper.get('[data-testid="project-lightbox-image"]');
+
+        Object.defineProperty(image.element, 'naturalWidth', { value: 2400, configurable: true });
+        Object.defineProperty(image.element, 'naturalHeight', { value: 1600, configurable: true });
+        await image.trigger('load');
+        await wrapper.get('[data-testid="project-lightbox-zoom"]').trigger('click');
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+        await nextTick();
+        expect(wrapper.emitted('navigate')).toEqual([[1]]);
+        expect(wrapper.find('[data-testid="project-lightbox-zoom"]').exists()).toBe(true);
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+        await nextTick();
+        expect(wrapper.emitted('navigate')).toEqual([[1], [2]]);
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await nextTick();
+        expect(wrapper.emitted('update:modelValue')).toEqual([[false]]);
     });
 
     it('traps the focus: Tab on the last element wraps to the close button', async () => {

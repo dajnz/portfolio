@@ -235,6 +235,7 @@ return [
         'add_screenshot' => 'Add Screenshot',
         'remove_screenshot' => 'Remove screenshot',
         'screenshot_untitled' => 'Untitled screenshot',
+        'preview_screenshot' => 'Preview screenshot',
         'click_to_collapse' => 'Click to collapse',
         'expand_all' => 'Expand all',
         'collapse_all' => 'Collapse all',

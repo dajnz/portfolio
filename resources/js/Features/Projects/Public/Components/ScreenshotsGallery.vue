@@ -32,7 +32,7 @@ async function openLightbox(index: number, trigger: HTMLElement): Promise<void> 
     if (component === null) {
         lightboxChunkLoading.value = true;
         // The lightbox chunk is fetched only on the first open.
-        const module = await import('./ProjectLightbox.vue');
+        const module = await import('./ProjectLightbox/ProjectLightbox.vue');
         component = module.default;
         lightboxChunkLoading.value = false;
     }

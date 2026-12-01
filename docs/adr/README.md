@@ -59,6 +59,7 @@ Source code and the OpenAPI specs (`docs/openapi/`) reference these as
 | [0047](0047-async-card-thumbnails.md) | Async card thumbnails for project screenshots and article lead images |
 | [0048](0048-commit-message-gates-on-push-and-merge.md) | Commit-message gates on push and merge |
 | [0049](0049-carousel-controls-dots-and-crop-alignment.md) | Carousel controls, dot overflow and screenshot crop alignment |
+| [0050](0050-lightbox-caption-zoom-and-admin-image-preview.md) | Lightbox caption density, actual-size viewing and admin screenshot preview |
 
 ## Format
 

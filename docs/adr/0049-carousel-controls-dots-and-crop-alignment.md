@@ -1,6 +1,6 @@
 # ADR-0049: Carousel controls, dot overflow and screenshot crop alignment
 
-- **Status:** Accepted
+- **Status:** Accepted; lightbox bullets amended by ADR-0050
 - **Date:** 2026-11-30
 - **Source:** public carousel review — project cards with large galleries widened the projects grid, gallery dots compressed into slivers, hover arrows were unreachable over the click-through card image, portrait screenshots lost their top edge, disabled end arrows read as broken, the wrap between the first and last image read as a jump, and the card autoplay kept advancing under the pointer.
 - **Supersedes:** amends the carousel bullet of ADR-0031 (and the `HorizontalCarousel`, `ProjectCardCarousel`, `ScreenshotsGallery` and lightbox rules it governs).
