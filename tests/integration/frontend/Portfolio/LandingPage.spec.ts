@@ -108,26 +108,11 @@ function mountPage(props: Record<string, unknown> = {}) {
 }
 
 async function flush(): Promise<void> {
-    // The lazy ContactsBlock (defineAsyncComponent) + the eager icon
-    // registration resolve across several microtask/macrotask turns.
+    // The eager icon registration resolves across several
+    // microtask/macrotask turns.
     await flushPromises();
     await new Promise((resolve) => setTimeout(resolve, 0));
     await flushPromises();
-}
-
-// The FIRST dynamic import of the ContactsBlock chunk pays the SFC
-// transform time (real-time work microtasks cannot wait for) — and under
-// parallel suite load that time varies, so poll instead of sleeping.
-async function flushUntilContacts(wrapper: ReturnType<typeof mountPage>): Promise<void> {
-    const deadline = Date.now() + 10_000;
-    while (!wrapper.find('[data-testid="landing-contacts-block"]').exists()) {
-        if (Date.now() > deadline) {
-            throw new Error('ContactsBlock did not render within 10s');
-        }
-
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        await flushPromises();
-    }
 }
 
 describe('LandingPage', () => {
@@ -147,9 +132,7 @@ describe('LandingPage', () => {
 
     it('renders within the full-width public layout with all landing sections', async () => {
         const wrapper = mountPage();
-        // Cold start: the lazy ContactsBlock chunk is transformed on first
-        // import — poll until it renders.
-        await flushUntilContacts(wrapper);
+        await flush();
 
         expect(wrapper.find('[data-testid="landing-page"]').exists()).toBe(true);
         const main = wrapper.get('[data-testid="public-layout-main"]');
@@ -158,6 +141,14 @@ describe('LandingPage', () => {
         expect(wrapper.find('[data-testid="landing-skills-block"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid="landing-featured-section"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid="landing-contacts-block"]').exists()).toBe(true);
+    });
+
+    it('exposes the nav anchor targets for About and Contacts', async () => {
+        const wrapper = mountPage();
+        await flush();
+
+        expect(wrapper.get('[data-testid="landing-about-block"]').attributes('id')).toBe('about');
+        expect(wrapper.get('[data-testid="landing-contacts-block"]').attributes('id')).toBe('contacts');
     });
 
     it('renders the about hero with name, title, pitch, photo and availability badge', async () => {
