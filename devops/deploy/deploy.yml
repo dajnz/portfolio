@@ -517,6 +517,20 @@
         msg: "portfolio_git_repo is not set in host_vars/<host>.yml (or GIT_REPO in the environment)"
       when: not git_repo
 
+    # Branches are mutable: a branch release directory is re-cloned on every
+    # deploy so the checked-out source and manifest match the branch's current
+    # commit. Tags and commit SHAs are immutable and keep their checkout.
+    - name: 1 | Resolve whether git_ref is a branch
+      ansible.builtin.command:
+        cmd: git ls-remote --heads "{{ git_repo }}" "{{ git_ref }}"
+      register: branch_ref_lookup
+      changed_when: false
+
+    - name: 1 | Record whether git_ref is a branch
+      ansible.builtin.set_fact:
+        git_ref_is_branch: "{{ (branch_ref_lookup.stdout | trim) != '' }}"
+      changed_when: false
+
     - name: 1 | Check the release directory
       ansible.builtin.stat:
         path: "{{ release_root }}/releases/{{ git_ref }}/.git"
@@ -529,7 +543,7 @@
           "{{ git_repo }}"
           "{{ release_root }}/releases/{{ git_ref }}"
           "{{ git_ref }}"
-      when: not release_git_stat.stat.exists
+      when: not release_git_stat.stat.exists or git_ref_is_branch
 
     # The clone above fetches a single ref into FETCH_HEAD without creating
     # tag refs, so this runs on every deploy (not just a fresh clone) and is
