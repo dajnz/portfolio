@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { useI18n } from '@shared-cross/Composables/useI18n';
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import ConsoleGreeting, { type ConsoleGreetingData } from './ConsoleGreeting.vue';
 import CookiesNotice from './CookiesNotice.vue';
 import PublicBaseToastContainer from './PublicBaseToastContainer.vue';
@@ -42,6 +42,53 @@ const greeting = computed((): ConsoleGreetingData | null => {
 
     return consoleGreeting ?? null;
 });
+
+const HASH_TARGET_WAIT_MS = 10_000;
+
+let hashTargetObserver: MutationObserver | null = null;
+let hashTargetWaitTimer: ReturnType<typeof setTimeout> | null = null;
+
+function stopWaitingForHashTarget(): void {
+    hashTargetObserver?.disconnect();
+    hashTargetObserver = null;
+
+    if (hashTargetWaitTimer !== null) {
+        clearTimeout(hashTargetWaitTimer);
+        hashTargetWaitTimer = null;
+    }
+}
+
+function scrollToHashTarget(): boolean {
+    const hash = window.location.hash;
+    if (hash.length < 2) {
+        return true;
+    }
+
+    const target = document.getElementById(hash.slice(1));
+    if (target === null) {
+        return false;
+    }
+
+    target.scrollIntoView({ behavior: 'instant', block: 'start' });
+
+    return true;
+}
+
+onMounted(() => {
+    if (scrollToHashTarget()) {
+        return;
+    }
+
+    hashTargetObserver = new MutationObserver(() => {
+        if (scrollToHashTarget()) {
+            stopWaitingForHashTarget();
+        }
+    });
+    hashTargetObserver.observe(document.body, { childList: true, subtree: true });
+    hashTargetWaitTimer = setTimeout(stopWaitingForHashTarget, HASH_TARGET_WAIT_MS);
+});
+
+onBeforeUnmount(stopWaitingForHashTarget);
 </script>
 
 <template>
