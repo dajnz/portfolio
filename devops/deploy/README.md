@@ -28,6 +28,13 @@ time — the stack name, ports, and `/opt/portfolio` are shared.
   for the sudo password (`ASK_BECOME=0` for a passwordless-sudo user). Start
   an ssh-agent/keychain before deploying; the loader skips `ssh-add` when the
   key is already loaded.
+- Ubuntu 24.04 and 26.04 are supported. Ubuntu 26.04 defaults to `sudo-rs`,
+  whose password prompt Ansible's sudo plugin cannot recognize; the preflight
+  detects it and escalates through the co-installed classic
+  `/usr/bin/sudo.ws` instead, leaving the target's `sudo` alternative
+  untouched. A minimal 26.04 image without classic sudo fails with an
+  instruction to install it (`sudo apt install sudo`) or to use passwordless
+  sudo with `ASK_BECOME=0`.
 - The first deploy checks the profile-specific local `.env.prod[.test].age`
   exists and prompts for/validates the age private key at the start of the
   playbook (before the clone and build), aborting on a failed decrypt; the
