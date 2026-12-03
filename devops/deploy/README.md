@@ -62,6 +62,12 @@ time — the stack name, ports, and `/opt/portfolio` are shared.
   surprises — pass `--advertise-addr <vm-ip>` if `docker swarm init` picks the
   wrong interface. The registry binds loopback only (`127.0.0.1:5000`), so it
   needs no firewall rule; the playbook does not manage the firewall.
+- The `production` profile issues the initial Let's Encrypt certificate during
+  the deploy. `DOMAIN` must have public A/AAAA records pointing at the host and
+  inbound port 80 must reach nginx before the first deploy runs; otherwise the
+  deploy stops after the stack and admin are provisioned with certbot's error.
+  The `vm-test` profile uses operator-provided certificates and never contacts
+  Let's Encrypt.
 
 ### Initialization
 
@@ -100,9 +106,11 @@ make deploy GIT_REF=<tag-or-commit>
 # the first successful deploy prints the generated admin password once
 ```
 
-After the first deploy, obtain the certificate once as described in
-`docs/detailed-spec/devops.md` (production setup flow), then restart nginx with
-`docker service update --force portfolio_nginx`.
+The first deploy issues the Let's Encrypt certificate for `DOMAIN` (when no
+lineage exists yet) and restarts nginx so the entrypoint enables the HTTPS
+block. Later deploys skip issuance once the certificate exists; the playbook
+also re-enables HTTPS if a certificate is present but nginx is still running
+the HTTP-only config (ADR-0052). Certificate renewal restarts are still manual.
 
 ## vm-test
 
