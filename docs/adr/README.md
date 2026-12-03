@@ -61,6 +61,7 @@ Source code and the OpenAPI specs (`docs/openapi/`) reference these as
 | [0049](0049-carousel-controls-dots-and-crop-alignment.md) | Carousel controls, dot overflow and screenshot crop alignment |
 | [0050](0050-lightbox-caption-zoom-and-admin-image-preview.md) | Lightbox caption density, actual-size viewing and admin screenshot preview |
 | [0051](0051-rustfs-image-pinning-and-asset-proxy-headers.md) | RustFS image pinning & asset-proxy forwarding headers |
+| [0052](0052-initial-tls-certificate-in-deploy.md) | Initial TLS certificate issuance in the deploy playbook |
 
 ## Format
 

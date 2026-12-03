@@ -56,6 +56,9 @@
 #      and run registry garbage collection
 #   9. Create the initial admin when missing and print the generated
 #      credentials (the first successful deploy; skipped once an admin exists)
+#  10. Issue the initial Let's Encrypt certificate when the lineage is missing
+#      and restart nginx when its running config lacks the HTTPS block
+#      (production profile only; ADR-0052)
 #
 # Bash/Python snippets live in devops/deploy/scripts/ (shipped to the server
 # via the `script:` module); this file stays a thin orchestrator of pure
@@ -468,6 +471,23 @@
       register: deployed_domain
       changed_when: false
 
+    - name: 0e | Read the certificate notification email
+      ansible.builtin.command:
+        cmd: sed -n 's/^LETSENCRYPT_EMAIL=//p' {{ env_prod_path }}
+      register: deployed_email
+      changed_when: false
+      when: tls_mode == 'certbot'
+
+    - name: 0e | Fail when the certbot profile has no usable domain or email
+      ansible.builtin.assert:
+        that:
+          - (deployed_domain.stdout | trim) not in ['', 'CHANGE_ME']
+          - (deployed_email.stdout | trim) not in ['', 'CHANGE_ME']
+        fail_msg: >-
+          DOMAIN and LETSENCRYPT_EMAIL in {{ env_prod_path }} must be set for
+          the certbot profile
+      when: tls_mode == 'certbot'
+
     - name: 0e | Fail when the provided profile has no usable domain
       ansible.builtin.assert:
         that:
@@ -848,3 +868,107 @@
       when: >-
         'An admin account already exists' in admin_create.stdout
         or 'An admin account already exists' in admin_create.stderr
+
+    # ---------------------------------------------------------------- 10
+    # The nginx entrypoint enables the 443 server block only when the
+    # certificate files exist at container start, while certbot only renews an
+    # existing lineage. A fresh host therefore needs the first certificate
+    # issued here and nginx restarted (ADR-0052). The checks make a re-run a
+    # no-op, and a failed issuance never blocks the admin bootstrap above.
+    - name: 10 | Resolve the certbot container
+      ansible.builtin.command:
+        cmd: docker ps -q -f name=portfolio_certbot
+      register: certbot_containers
+      changed_when: false
+      when: tls_mode == 'certbot'
+
+    - name: 10 | Fail when no certbot container is running
+      ansible.builtin.assert:
+        that:
+          - certbot_containers.stdout_lines | length > 0
+        fail_msg: "no running portfolio_certbot container found"
+      when: tls_mode == 'certbot'
+
+    - name: 10 | Check the certificate lineage
+      ansible.builtin.command:
+        cmd: >-
+          docker exec {{ certbot_containers.stdout_lines | first }}
+          sh -c 'test -f /etc/letsencrypt/live/{{ deployed_domain.stdout | trim }}/fullchain.pem'
+      register: certificate_lineage
+      changed_when: false
+      failed_when: false
+      when: tls_mode == 'certbot'
+
+    - name: 10 | Issue the initial certificate
+      ansible.builtin.command:
+        cmd: >-
+          docker exec {{ certbot_containers.stdout_lines | first }}
+          certbot certonly --webroot -w /var/www/certbot
+          -d {{ deployed_domain.stdout | trim }}
+          --email {{ deployed_email.stdout | trim }}
+          --agree-tos --non-interactive
+      register: certificate_issuance
+      failed_when: false
+      when:
+        - tls_mode == 'certbot'
+        - certificate_lineage.rc != 0
+
+    - name: 10 | Fail when the certificate could not be issued
+      ansible.builtin.fail:
+        msg: >-
+          Let's Encrypt could not issue a certificate for
+          {{ deployed_domain.stdout | trim }}. Point the domain's DNS A/AAAA
+          records at this host and let inbound port 80 reach nginx, then re-run
+          the deploy. certbot said:
+          {{ (certificate_issuance.stderr | trim) or (certificate_issuance.stdout | trim) }}
+      when: certificate_issuance is defined and certificate_issuance.rc != 0
+
+    - name: 10 | Resolve a running nginx container
+      ansible.builtin.command:
+        cmd: docker ps -q -f name=portfolio_nginx
+      register: nginx_containers
+      changed_when: false
+      when: tls_mode == 'certbot'
+
+    - name: 10 | Fail when no nginx container is running
+      ansible.builtin.assert:
+        that:
+          - nginx_containers.stdout_lines | length > 0
+        fail_msg: "no running portfolio_nginx container found"
+      when: tls_mode == 'certbot'
+
+    - name: 10 | Check whether the HTTPS block is active
+      ansible.builtin.command:
+        cmd: >-
+          docker exec {{ nginx_containers.stdout_lines | first }}
+          grep -qE '^[[:space:]]*listen 443' /etc/nginx/conf.d/default.conf
+      register: nginx_https_block
+      changed_when: false
+      failed_when: false
+      when: tls_mode == 'certbot'
+
+    - name: 10 | Restart nginx to enable the HTTPS block
+      ansible.builtin.command:
+        cmd: docker service update --force portfolio_nginx
+      when:
+        - tls_mode == 'certbot'
+        - nginx_https_block.rc != 0
+
+    - name: 10 | Wait for nginx to converge after the HTTPS restart
+      ansible.builtin.script:
+        cmd: >-
+          {{ playbook_dir }}/scripts/wait-for-convergence.sh
+          {{ deploy_wait_seconds }}
+          portfolio_nginx
+      when:
+        - tls_mode == 'certbot'
+        - nginx_https_block.rc != 0
+
+    - name: 10 | Report the TLS state
+      ansible.builtin.debug:
+        msg: >-
+          certificate:
+          {{ 'issued' if certificate_lineage.rc != 0 else 'present' }};
+          nginx:
+          {{ 'restarted' if nginx_https_block.rc != 0 else 'HTTPS block already active' }}
+      when: tls_mode == 'certbot'
