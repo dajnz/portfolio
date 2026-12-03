@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 # clone-release.sh <repo> <dest> <ref>
 #
-# Shallow-clones the given git ref (branch, tag or commit SHA) into a
-# dedicated release directory. Plain `git clone --depth 1` cannot fetch an
-# arbitrary SHA at depth 1, so the clone is emulated with init + fetch:
-# the fetch pins exactly the requested ref and the checkout detaches HEAD
-# at FETCH_HEAD. Any pre-existing directory at <dest> is removed first —
-# the playbook only calls this when the release dir does not exist (or is
-# incomplete, i.e. has no .git), so wiping is safe.
+# Checks out the given git ref (branch, tag or commit SHA) into a dedicated
+# release directory. Branches and tags are fetched shallowly. GitHub rejects
+# fetching a raw commit SHA ("couldn't find remote ref"), so that case falls
+# back to a full fetch of the branches and tags followed by a detached
+# checkout. Any pre-existing directory at <dest> is removed first.
 set -euo pipefail
 
 if [ "$#" -ne 3 ]; then
@@ -22,7 +20,14 @@ ref="$3"
 rm -rf "$dest"
 git init --quiet "$dest"
 git -C "$dest" remote add origin "$repo"
-git -C "$dest" fetch --depth 1 --quiet origin "$ref"
-git -C "$dest" checkout --quiet --detach FETCH_HEAD
+
+if git -C "$dest" fetch --depth 1 --quiet origin "$ref" 2>/dev/null; then
+    git -C "$dest" checkout --quiet --detach FETCH_HEAD
+else
+    git -C "$dest" fetch --quiet origin \
+        '+refs/heads/*:refs/remotes/origin/*' \
+        '+refs/tags/*:refs/tags/*'
+    git -C "$dest" checkout --quiet --detach "$ref"
+fi
 
 echo "cloned $repo at $ref -> $dest"
