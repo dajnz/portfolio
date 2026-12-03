@@ -531,10 +531,10 @@
         git_ref_is_branch: "{{ (branch_ref_lookup.stdout | trim) != '' }}"
       changed_when: false
 
-    - name: 1 | Check the release directory
+    - name: 1 | Check the release checkout
       ansible.builtin.stat:
-        path: "{{ release_root }}/releases/{{ git_ref }}/.git"
-      register: release_git_stat
+        path: "{{ release_root }}/releases/{{ git_ref }}/devops/deploy/manifest.yml"
+      register: release_checkout_stat
 
     - name: 1 | Clone the repository at git_ref (depth 1, unique release dir)
       ansible.builtin.script:
@@ -543,7 +543,7 @@
           "{{ git_repo }}"
           "{{ release_root }}/releases/{{ git_ref }}"
           "{{ git_ref }}"
-      when: not release_git_stat.stat.exists or git_ref_is_branch
+      when: not release_checkout_stat.stat.exists or git_ref_is_branch
 
     # The clone above fetches a single ref into FETCH_HEAD without creating
     # tag refs, so this runs on every deploy (not just a fresh clone) and is

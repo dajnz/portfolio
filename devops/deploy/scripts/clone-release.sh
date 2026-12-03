@@ -5,7 +5,9 @@
 # release directory. Branches and tags are fetched shallowly. GitHub rejects
 # fetching a raw commit SHA ("couldn't find remote ref"), so that case falls
 # back to a full fetch of the branches and tags followed by a detached
-# checkout. Any pre-existing directory at <dest> is removed first.
+# checkout. The checkout is assembled in a temporary sibling and moved into
+# place only on success, so a failed clone never leaves a half-initialized
+# release directory.
 set -euo pipefail
 
 if [ "$#" -ne 3 ]; then
@@ -17,17 +19,26 @@ repo="$1"
 dest="$2"
 ref="$3"
 
-rm -rf "$dest"
-git init --quiet "$dest"
-git -C "$dest" remote add origin "$repo"
+tmp="${dest}.tmp.$$"
+cleanup() {
+    rm -rf "$tmp"
+}
+trap cleanup EXIT
 
-if git -C "$dest" fetch --depth 1 --quiet origin "$ref" 2>/dev/null; then
-    git -C "$dest" checkout --quiet --detach FETCH_HEAD
+rm -rf "$tmp"
+git init --quiet "$tmp"
+git -C "$tmp" remote add origin "$repo"
+
+if git -C "$tmp" fetch --depth 1 --quiet origin "$ref" 2>/dev/null; then
+    git -C "$tmp" checkout --quiet --detach FETCH_HEAD
 else
-    git -C "$dest" fetch --quiet origin \
+    git -C "$tmp" fetch --quiet origin \
         '+refs/heads/*:refs/remotes/origin/*' \
         '+refs/tags/*:refs/tags/*'
-    git -C "$dest" checkout --quiet --detach "$ref"
+    git -C "$tmp" checkout --quiet --detach "$ref"
 fi
+
+rm -rf "$dest"
+mv "$tmp" "$dest"
 
 echo "cloned $repo at $ref -> $dest"
