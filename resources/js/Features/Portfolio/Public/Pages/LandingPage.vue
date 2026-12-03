@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import AboutBlock from '@portfolio-public/AboutBlock.vue';
+import ContactsBlock from '@portfolio-public/ContactsBlock.vue';
 import FeaturedProjectsSection from '@portfolio-public/FeaturedProjectsSection.vue';
 import SkillsBlock from '@portfolio-public/SkillsBlock.vue';
 import { usePageTracking } from '@shared-cross/Composables/usePageTracking';
 import { useSeoUpdater } from '@shared-cross/Composables/useSeoUpdater';
 import type { components } from '@shared-cross/Types/inertia';
 import PublicPageLayout from '@shared-public/PublicPageLayout.vue';
-import { defineAsyncComponent } from 'vue';
 import { useLandingPage } from '../Composables/useLandingPage';
 import { ensurePublicIcons } from '../iconRegistration';
 
@@ -39,9 +39,9 @@ const props = withDefaults(
     },
 );
 
-// The feedback section is dynamically imported (loaded when the user
-// scrolls into view).
-const ContactsBlock = defineAsyncComponent(() => import('@portfolio-public/ContactsBlock.vue'));
+// The feedback section is part of the landing chunk: it must exist when
+// the layout's hash scroll (PublicPageLayout) resolves `#contacts`, so a
+// hash navigation does not paint the top of the page first and jump.
 
 ensurePublicIcons();
 usePageTracking('landing');
