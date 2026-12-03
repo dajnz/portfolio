@@ -56,6 +56,7 @@ function handleCta(link: CtaLink): void {
 
 <template>
   <section
+    id="about"
     class="about-block gradient-hero"
     :data-testid="props.test_id"
   >

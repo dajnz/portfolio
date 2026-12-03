@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@shared-cross/Composables/useAnalytics', () => ({
     useAnalytics: () => ({ track: vi.fn(), cleanup: vi.fn(), trackPageView: vi.fn() }),
@@ -10,10 +10,17 @@ import PublicPageLayout from '@shared-public/PublicPageLayout.vue';
 
 const NAV_ITEMS = [{ label: 'Blog', url: '/blog' }];
 
-function mountLayout(props: Record<string, unknown> = {}, slots: Record<string, string> = {}) {
+const originalScrollIntoView = window.HTMLElement.prototype.scrollIntoView;
+
+function mountLayout(
+    props: Record<string, unknown> = {},
+    slots: Record<string, string> = {},
+    options: Record<string, unknown> = {},
+) {
     return mount(PublicPageLayout, {
         props: { nav_items: [], logo_text: 'Alex', ...props },
         slots,
+        ...options,
     });
 }
 
@@ -25,6 +32,11 @@ describe('PublicPageLayout', () => {
     beforeEach(() => {
         setActivePinia(createPinia());
         localStorage.clear();
+    });
+
+    afterEach(() => {
+        window.HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+        window.history.replaceState(null, '', '/');
     });
 
     it('composes the structural components', () => {
@@ -94,5 +106,44 @@ describe('PublicPageLayout', () => {
         });
 
         expect(wrapper.find('[data-testid="layout-controls"]').exists()).toBe(true);
+    });
+
+    it('scrolls to the location hash target on mount', () => {
+        const scrollIntoView = vi.fn();
+        window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+        window.history.replaceState(null, '', '/#contacts');
+
+        const wrapper = mountLayout(
+            {},
+            { default: '<section id="contacts">Contacts</section>' },
+            { attachTo: document.body },
+        );
+
+        expect(scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant', block: 'start' });
+        wrapper.unmount();
+    });
+
+    it('scrolls to the location hash target once it mounts later', async () => {
+        const scrollIntoView = vi.fn();
+        window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+        window.history.replaceState(null, '', '/#contacts');
+
+        const wrapper = mountLayout(
+            {},
+            { default: '<div>Loading</div>' },
+            { attachTo: document.body },
+        );
+        expect(scrollIntoView).not.toHaveBeenCalled();
+
+        const lateTarget = document.createElement('section');
+        lateTarget.id = 'contacts';
+        document.body.append(lateTarget);
+        await flush();
+
+        expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+        lateTarget.remove();
+        wrapper.unmount();
     });
 });

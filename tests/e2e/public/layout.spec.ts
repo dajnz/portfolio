@@ -107,6 +107,18 @@ test.describe('public layout', () => {
         await expect(skipLink).toHaveAttribute('href', '#main-content');
         await expect(page.getByTestId('public-layout-main')).toBeVisible();
     });
+
+    test('lands on the contacts section when navigating from another page', async ({ page }) => {
+        await page.addInitScript(() => {
+            localStorage.setItem('cookies_accepted', '1');
+        });
+        await page.goto('/projects');
+
+        await page.getByTestId('public-header-nav-/#contacts').click();
+
+        await expect(page).toHaveURL(/#contacts$/);
+        await expect(page.getByTestId('landing-contacts-block')).toBeInViewport();
+    });
 });
 
 /**
