@@ -149,7 +149,7 @@ services:
       start_period: 20s
 
   rustfs:       # S3-compatible object storage
-    image: rustfs/rustfs
+    image: rustfs/rustfs:1.0.7
     command: server /data --console-address ":9001"
     ports:
       - "127.0.0.1:9000:9000"
