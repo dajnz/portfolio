@@ -16,4 +16,4 @@ services:
   queue: "f6bcd7e"
   scheduler: "f6bcd7e"
   node: "f6bcd7e"
-  nginx: "f6bcd7e"
+  nginx: "1021f0f"
