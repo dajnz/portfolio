@@ -1,0 +1,58 @@
+---
+# Ansible's sudo become plugin cannot drive sudo-rs (the Ubuntu 26.04 default):
+# sudo-rs wraps the configured -p prompt in "[sudo: ...] Password:", while the
+# plugin only accepts that prompt at the start of a line, so it never sends the
+# password and the connection times out. Classic sudo stays co-installed as
+# /usr/bin/sudo.ws, so select it when the target defaults to sudo-rs. Ubuntu
+# 24.04 already defaults to classic sudo and needs no change. Runs without
+# escalation, before any task that needs root.
+
+- name: 0 | Select a sudo implementation the become plugin can drive
+  become: false
+  block:
+    - name: 0 | Detect the sudo implementation on the target
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_become_exe | default('sudo') }}"
+          - --version
+      register: deploy_sudo_version
+      changed_when: false
+      failed_when: false
+
+    - name: 0 | Fail when sudo is missing
+      ansible.builtin.fail:
+        msg: >-
+          Could not run `{{ ansible_become_exe | default('sudo') }} --version`
+          on {{ inventory_hostname }}. The deployment needs sudo on the target.
+      when: deploy_sudo_version.rc != 0
+
+    - name: 0 | Remember whether the target defaults to sudo-rs
+      ansible.builtin.set_fact:
+        deploy_sudo_is_rs: "{{ deploy_sudo_version.stdout is search('sudo-rs') }}"
+
+    - name: 0 | Check for classic sudo alongside sudo-rs
+      ansible.builtin.stat:
+        path: /usr/bin/sudo.ws
+      register: deploy_classic_sudo
+      when: deploy_sudo_is_rs | bool
+
+    - name: 0 | Fail when sudo-rs is the only sudo
+      ansible.builtin.fail:
+        msg: >-
+          {{ inventory_hostname }} defaults to sudo-rs, which Ansible's sudo
+          plugin cannot drive with a password, and classic sudo is not
+          installed. Install it (`sudo apt install sudo`) or configure
+          passwordless sudo and re-run with ASK_BECOME=0.
+      when:
+        - deploy_sudo_is_rs | bool
+        - not (deploy_classic_sudo.stat.exists | default(false))
+
+    - name: 0 | Escalate through classic sudo on sudo-rs targets
+      ansible.builtin.set_fact:
+        ansible_become_exe: /usr/bin/sudo.ws
+      when: deploy_sudo_is_rs | bool
+
+    - name: 0 | Report the selected sudo implementation
+      ansible.builtin.debug:
+        msg: "sudo-rs detected; escalating through classic /usr/bin/sudo.ws"
+      when: deploy_sudo_is_rs | bool

@@ -36,6 +36,9 @@
     - name: 0 | Validate the deployment target config
       ansible.builtin.import_tasks: tasks/assert_target_config.yml
 
+    - name: 0 | Select the sudo implementation Ansible can drive
+      ansible.builtin.import_tasks: tasks/select_become_exe.yml
+
     - name: 1 | List the services of the portfolio stack
       ansible.builtin.command:
         cmd: docker stack services --format "{% raw %}{{.Name}}{% endraw %}" {{ stack_name }}
