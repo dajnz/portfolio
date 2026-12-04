@@ -1,6 +1,6 @@
 # ADR-0016: API-based mail transport
 
-- **Status:** Accepted
+- **Status:** Accepted (payload shape superseded by ADR-0055)
 - **Date:** 2026-10-09
 - **Source:** archived implementation plan (§2), IDs: B20, B49, B100, B125
 - **Supersedes:** —

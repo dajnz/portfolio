@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Features\Settings\Infra\Mail;
 
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\Exception\TransportException;
@@ -15,14 +16,15 @@ use Symfony\Component\Mime\MessageConverter;
 use Throwable;
 
 /**
- * The mail transport for the 3rd-party REST API approach
- * (Mailgun/Mailchimp-style): a single bearer token + custom API endpoint.
+ * The mail transport for Notisend's single-message REST API: a single bearer
+ * token + the full message endpoint.
  *
- * The message is serialized into a generic JSON payload
- * `{from, to, subject, html, text}` and POSTed to the configured
- * `endpoint` with an `Authorization: Bearer {token}` header. Any non-2xx
- * response or connection error surfaces as a `TransportException`, which
- * fails the send like any other transport would.
+ * The message is serialized into Notisend's JSON payload
+ * `{from_email, from_name, to, subject, html, text}` and POSTed to the
+ * configured `endpoint` with an `Authorization: Bearer {token}` header. A
+ * provider error body (`errors[].detail`) is included in the resulting
+ * `TransportException`; any non-2xx response or connection error fails the
+ * send like any other transport would.
  *
  * Registered via `Mail::extend('api', ...)` in
  * `SettingsMailConfigProvider::boot()`; the mailer config array
@@ -47,6 +49,12 @@ final class ApiMailTransport extends AbstractTransport
                 ->asJson()
                 ->post($this->endpoint(), $this->payload($email, $envelope))
                 ->throw();
+        } catch (RequestException $exception) {
+            throw new TransportException(
+                'Mail API rejected the message: '.$this->failureReason($exception),
+                $exception->getCode(),
+                $exception,
+            );
         } catch (TransportException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
@@ -63,13 +71,37 @@ final class ApiMailTransport extends AbstractTransport
      */
     private function payload(Email $email, Envelope $envelope): array
     {
+        $sender = $envelope->getSender();
+
         return [
-            'from' => $envelope->getSender()->toString(),
-            'to' => $this->stringifyAddresses($this->getRecipients($email, $envelope)),
+            'from_email' => $sender->getAddress(),
+            'from_name' => $sender->getName(),
+            'to' => $this->recipientList($email, $envelope),
             'subject' => $email->getSubject(),
             'html' => $email->getHtmlBody(),
             'text' => $email->getTextBody(),
         ];
+    }
+
+    private function recipientList(Email $email, Envelope $envelope): string
+    {
+        $addresses = array_map(
+            static fn (Address $address): string => $address->getAddress(),
+            $this->getRecipients($email, $envelope),
+        );
+
+        return implode(', ', $addresses);
+    }
+
+    private function failureReason(RequestException $exception): string
+    {
+        $detail = $exception->response->json('errors.0.detail');
+
+        if (is_string($detail) && $detail !== '') {
+            return mb_substr($detail, 0, 300);
+        }
+
+        return $exception->getMessage();
     }
 
     private function endpoint(): string

@@ -64,6 +64,7 @@ Source code and the OpenAPI specs (`docs/openapi/`) reference these as
 | [0052](0052-initial-tls-certificate-in-deploy.md) | Initial TLS certificate issuance in the deploy playbook |
 | [0053](0053-ssr-page-css-in-head.md) | SSR page CSS delivery — component stylesheets in the document head |
 | [0054](0054-send-test-email.md) | Send test email from the Mail settings tab |
+| [0055](0055-notisend-mail-payload.md) | Notisend mail API payload contract |
 
 ## Format
 
