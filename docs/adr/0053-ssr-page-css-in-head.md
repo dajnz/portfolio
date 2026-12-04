@@ -39,10 +39,12 @@ empty until the same JavaScript has already applied the styles.
   file; the nginx deny rule and the per-page budget plugin follow the
   same name.
 - The root layout renders one render-blocking `<link rel="stylesheet">`
-  per file after `@vite`, preserving the order the browser sees today
-  (tokens and utilities first, component CSS last). Vite's runtime
-  preload helper skips hrefs already present, so nothing is requested
-  twice.
+  per file after `@vite`, dependencies first and the page chunk's own CSS
+  last — the order the runtime preload helper used, so page-level
+  overrides of shared component rules keep winning at equal specificity
+  (the toolbar search/tag widths and the mobile-only filters toggle
+  depend on it). Vite's runtime preload helper skips hrefs already
+  present, so nothing is requested twice.
 - The resolver returns nothing when the Vite dev server is running (CSS
   arrives through the module graph) or when the manifest is absent or
   unreadable; the page then falls back to the previous behaviour.
@@ -66,4 +68,7 @@ empty until the same JavaScript has already applied the styles.
   paint must stay in the page's static import graph.
 - `tests/e2e/public/ssr-stylesheets.spec.ts` guards the invariant: with
   JavaScript requests blocked, the SSR header must compute
-  `display: flex` from component CSS.
+  `display: flex` from component CSS; the page's own CSS must be the last
+  stylesheet in the head; and the projects/blog toolbar search and tag
+  filter must keep `max-width: none` with the mobile filters toggle
+  hidden on desktop.
