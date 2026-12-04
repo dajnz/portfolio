@@ -237,3 +237,43 @@ replace a certificate later, overwrite the files and run
   PHP 8.5.12/CVE floor also rebuilds images without those Dockerfile guards.
 - The vm-test env path, hash file, and age artifact are distinct from
   production, so a VM can switch profiles without reusing the wrong env.
+
+## Disk cleanup
+
+Each successful deploy ends with a retention step (`deploy.yml` step 11,
+`tasks/prune_host.yml`), and the same tasks run on demand:
+
+```bash
+make maintenance        # production
+make maintenance-test   # vm-test
+```
+
+`make maintenance` is safe to run at any time and does not need a deploy — use
+it to reclaim space after failed or awkward runs, or between releases.
+
+| Pruned | Retained |
+|---|---|
+| stopped containers older than 24 h | running containers |
+| images no container uses, older than 7 days | images inside the window (the current deploy and recent rollbacks) |
+| build cache unused for 7 days | recent build cache |
+| release checkouts in `/opt/portfolio/releases` unused for 30 days | the checkout the deploy just created |
+
+Named volumes (`pgdata`, `redisdata`, `rustfsdata`, `certbot_certs`,
+`certbot_www`) are **never** pruned, and neither is anything in use by a
+running container. Registry tags keep the current and previous deploy, and the
+garbage collection step now also deletes untagged manifests
+(`--delete-untagged`).
+
+An image pruned from the host can still serve a rollback: Swarm re-pulls it
+from the local registry, which keeps the previous tag. A pruned release
+checkout is harmless too — the next deploy re-clones it when its manifest is
+missing.
+
+The retention values are playbook variables; override them for a one-off run
+with a direct invocation:
+
+```bash
+ansible-playbook --ask-become-pass -i devops/deploy/hosts.yml \
+  devops/deploy/maintenance.yml -e "deploy_target=production" \
+  -e "prune_images_until=24h" -e "prune_releases_days=7"
+```
