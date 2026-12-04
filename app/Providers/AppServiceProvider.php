@@ -157,6 +157,7 @@ use App\Features\Shared\Domain\RepositoryInterfaces\ProjectReadRepositoryInterfa
 use App\Features\Shared\Domain\RepositoryInterfaces\PublishedArticleReadRepositoryInterface;
 use App\Features\Shared\Domain\RepositoryInterfaces\SettingsReadRepositoryInterface;
 use App\Features\Shared\Domain\RepositoryInterfaces\TechSkillReadRepositoryInterface;
+use App\Features\Shared\Infra\Assets\PageStylesheets;
 use App\Features\Shared\Infra\Logging\LaravelLogger;
 use App\Features\Shared\Infra\Repositories\EloquentAboutInfoReadRepository;
 use App\Features\Shared\Infra\Repositories\EloquentContactReadRepository;
@@ -898,6 +899,17 @@ class AppServiceProvider extends ServiceProvider
             fn ($app): AppVersion => new AppVersion(
                 reader: $app->make(GitVersionReader::class),
                 basePath: $app->basePath(),
+            ),
+        );
+
+        // Page component CSS is not part of the entry's static import
+        // graph, so the root layout resolves it from the build manifest
+        // to link it in the document head (ADR-0053).
+        $this->app->bind(
+            PageStylesheets::class,
+            fn ($app): PageStylesheets => new PageStylesheets(
+                manifestPath: $app->publicPath('build/'.self::VITE_MANIFEST_FILENAME),
+                servedByDevServer: (bool) Vite::isRunningHot(),
             ),
         );
     }

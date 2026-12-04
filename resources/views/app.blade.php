@@ -1,6 +1,10 @@
 <!DOCTYPE html>
-@php use App\Features\Shared\Infra\Middleware\CspNonce; @endphp
 @php
+    use App\Features\Shared\Infra\Assets\PageStylesheets;
+    use App\Features\Shared\Infra\Middleware\CspNonce;
+    use Illuminate\Support\Facades\App;
+    use Illuminate\Support\Facades\URL;
+
     // Server-side SEO meta — the Blade layout renders the
     // controller-provided SeoProps during SSR; useSeoUpdater takes over on
     // client-side navigations. The meta tags carry `data-inertia` (empty
@@ -39,7 +43,7 @@
     }
 @endphp
 <html
-    lang="{{ str_replace('_', '-', app()->getLocale()) }}"
+    lang="{{ str_replace('_', '-', App::getLocale()) }}"
     class="{{ ($page['props']['theme'] ?? 'light') === 'dark' ? 'dark' : '' }}"
 >
 <head>
@@ -71,7 +75,7 @@
             <link rel="preload" as="image" href="{{ url('/assets/'.$page['props']['about']['photo']) }}" fetchpriority="high">
         @endif
     @endif
-    <script nonce="{{ app(CspNonce::class)->getValue() }}">
+    <script nonce="{{ App::make(CspNonce::class)->getValue() }}">
         (function () {
             var c = document.cookie.match(/(?:^|;\s*)theme=(light|dark)/);
             var t = c ? c[1] : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -117,12 +121,15 @@
         <meta name="robots" content="{{ $robots }}" data-inertia="">
     @endif
     @foreach ($jsonLd as $jsonLdBlock)
-        <script type="application/ld+json" data-seo-jsonld nonce="{{ app(CspNonce::class)->getValue() }}">{!! json_encode($jsonLdBlock, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        <script type="application/ld+json" data-seo-jsonld nonce="{{ App::make(CspNonce::class)->getValue() }}">{!! json_encode($jsonLdBlock, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     @endforeach
     @inertiaHead
     @fonts
     @php($jsEntry = request()->is('admin', 'admin/*') ? 'resources/js/admin.ts' : 'resources/js/app.ts')
     @vite([$jsEntry, 'resources/css/app.css'])
+    @foreach (App::make(PageStylesheets::class)->filesFor($page['component'] ?? null, $jsEntry) as $pageStylesheet)
+        <link rel="stylesheet" href="{{ URL::asset('build/'.$pageStylesheet) }}">
+    @endforeach
 </head>
 <body>
     @inertia
