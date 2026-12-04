@@ -12,8 +12,8 @@
 #     ruleset's bypass list. Deploy from `main` (or tag after the manifest
 #     commit) so the cloned release contains the updated tags.
 services:
-  app: "3a75154"
-  queue: "3a75154"
-  scheduler: "3a75154"
-  node: "3a75154"
-  nginx: "3a75154"
+  app: "3830aa2d"
+  queue: "3830aa2d"
+  scheduler: "3830aa2d"
+  node: "3830aa2d"
+  nginx: "3830aa2d"
