@@ -25,9 +25,9 @@ export interface SettingsFormValues {
     mail_api_token: string;
     mail_from_address: string;
     mail_from_name: string;
+    mail_recipient_address: string;
     email_on_feedback: boolean;
     analytics_email_enabled: boolean;
-    analytics_email_recipient: string;
 }
 
 export type SettingsValue = string | number | boolean | string[];

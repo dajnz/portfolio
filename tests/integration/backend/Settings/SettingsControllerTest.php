@@ -30,6 +30,7 @@ describe('SettingsController', function (): void {
                 ->where('settings.site_maintenance_mode', false)
                 ->where('settings.supported_locales', ['en', 'ru'])
                 ->where('settings.email_on_feedback', true)
+                ->where('settings.mail_recipient_address', '')
                 ->where('mail_api_token_configured', false));
     });
 
@@ -64,6 +65,14 @@ describe('SettingsController', function (): void {
 
         expect(SettingModel::query()->find('items_per_page')->value)->toBe('24')
             ->and(SettingModel::query()->find('site_maintenance_mode')->value)->toBe('1');
+    });
+
+    it('persists the global mail recipient', function (): void {
+        $this->put('/admin/settings', [
+            'settings' => ['mail_recipient_address' => 'alerts@example.com'],
+        ])->assertRedirect();
+
+        expect(SettingModel::query()->find('mail_recipient_address')->value)->toBe('alerts@example.com');
     });
 
     it('accepts boolean settings as true/false/1/0 and integer settings as numbers', function (): void {

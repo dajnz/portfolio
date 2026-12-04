@@ -18,6 +18,7 @@ final class TestMailRequest extends FormRequest
         'mail_api_token',
         'mail_from_address',
         'mail_from_name',
+        'mail_recipient_address',
         'email_on_feedback',
     ];
 

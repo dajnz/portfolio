@@ -297,7 +297,7 @@ describe('AggregateDailyMetricsJob (integration)', function (): void {
         ]);
 
         app(SettingRepositoryInterface::class)->saveValue(SettingName::AnalyticsEmailEnabled, true);
-        app(SettingRepositoryInterface::class)->saveValue(SettingName::AnalyticsEmailRecipient, 'admin@example.com');
+        app(SettingRepositoryInterface::class)->saveValue(SettingName::MailRecipientAddress, 'admin@example.com');
 
         Mail::fake();
 
@@ -323,7 +323,7 @@ describe('AggregateDailyMetricsJob (integration)', function (): void {
 
     it('does not send the digest mail when emailing is disabled', function (): void {
         app(SettingRepositoryInterface::class)->saveValue(SettingName::AnalyticsEmailEnabled, false);
-        app(SettingRepositoryInterface::class)->saveValue(SettingName::AnalyticsEmailRecipient, 'admin@example.com');
+        app(SettingRepositoryInterface::class)->saveValue(SettingName::MailRecipientAddress, 'admin@example.com');
 
         Mail::fake();
 

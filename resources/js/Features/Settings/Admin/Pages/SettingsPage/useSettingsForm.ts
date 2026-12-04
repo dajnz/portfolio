@@ -44,9 +44,10 @@ const TAB_KEYS: Record<Exclude<TabId, 'flags'>, Array<keyof SettingsFormValues>>
         'mail_api_token',
         'mail_from_address',
         'mail_from_name',
+        'mail_recipient_address',
         'email_on_feedback',
     ],
-    analytics: ['analytics_email_enabled', 'analytics_email_recipient'],
+    analytics: ['analytics_email_enabled'],
 };
 
 function toBool(value: unknown, fallback: boolean): boolean {
@@ -91,9 +92,9 @@ function buildForm(settings: Record<string, unknown>): SettingsFormValues {
         mail_api_token: toText(settings.mail_api_token, ''),
         mail_from_address: toText(settings.mail_from_address, ''),
         mail_from_name: toText(settings.mail_from_name, ''),
+        mail_recipient_address: toText(settings.mail_recipient_address, ''),
         email_on_feedback: toBool(settings.email_on_feedback, true),
         analytics_email_enabled: toBool(settings.analytics_email_enabled, false),
-        analytics_email_recipient: toText(settings.analytics_email_recipient, ''),
     };
 }
 
@@ -182,6 +183,7 @@ export function useSettingsForm(options: UseSettingsFormOptions): UseSettingsFor
             mail_api_token: form.mail_api_token,
             mail_from_address: form.mail_from_address,
             mail_from_name: form.mail_from_name,
+            mail_recipient_address: form.mail_recipient_address,
             email_on_feedback: form.email_on_feedback,
         };
     }
@@ -189,7 +191,6 @@ export function useSettingsForm(options: UseSettingsFormOptions): UseSettingsFor
     function analyticsPayload(): SettingsPayload {
         return {
             analytics_email_enabled: form.analytics_email_enabled,
-            analytics_email_recipient: form.analytics_email_recipient,
         };
     }
 

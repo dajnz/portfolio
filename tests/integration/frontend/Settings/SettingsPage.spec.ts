@@ -47,9 +47,9 @@ const SETTINGS = {
     mail_api_token: '',
     mail_from_address: 'hello@example.com',
     mail_from_name: 'Portfolio',
+    mail_recipient_address: '',
     email_on_feedback: true,
     analytics_email_enabled: false,
-    analytics_email_recipient: '',
 };
 
 function mountPage(props: Record<string, unknown> = {}) {
@@ -273,6 +273,7 @@ describe('SettingsPage', () => {
         await wrapper.get('[data-testid="settings-page-api-endpoint"]').setValue('https://api.new.example/v1/mail');
         await wrapper.get('[data-testid="settings-page-api-token"]').setValue('new-token');
         await wrapper.get('[data-testid="settings-page-from-address"]').setValue('noreply@example.com');
+        await wrapper.get('[data-testid="settings-page-recipient-address"]').setValue('alerts@example.com');
         await wrapper.get('[data-testid="settings-page-email-on-feedback"]').setValue(false);
         await wrapper.get('[data-testid="settings-page-form-mail"]').trigger('submit');
 
@@ -284,6 +285,7 @@ describe('SettingsPage', () => {
                     mail_api_token: 'new-token',
                     mail_from_address: 'noreply@example.com',
                     mail_from_name: 'Portfolio',
+                    mail_recipient_address: 'alerts@example.com',
                     email_on_feedback: false,
                 },
             },
@@ -321,6 +323,7 @@ describe('SettingsPage', () => {
                 mail_api_token: '',
                 mail_from_address: 'hello@example.com',
                 mail_from_name: 'Portfolio',
+                mail_recipient_address: '',
                 email_on_feedback: true,
             },
         });
@@ -368,7 +371,7 @@ describe('SettingsPage', () => {
         expect(wrapper.text()).toContain('No mail API token is saved yet.');
     });
 
-    it('sends a test email with the target address and current mail form values', async () => {
+    it('sends a test email to the configured recipient and current mail form values', async () => {
         const fetchMock = vi.fn().mockResolvedValue({
             ok: true,
             json: async () => ({ data: { ok: true, status: 'ok' } }),
@@ -379,22 +382,24 @@ describe('SettingsPage', () => {
         const wrapper = mountPage();
         await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
         await wrapper.get('[data-testid="settings-page-api-token"]').setValue('form-token');
-        await wrapper.get('[data-testid="settings-page-test-email-recipient"]').setValue('target@example.com');
+        await wrapper.get('[data-testid="settings-page-recipient-address"]').setValue('alerts@example.com');
         await wrapper.get('[data-testid="settings-page-send-test-email"]').trigger('click');
         await new Promise((resolve) => setTimeout(resolve, 0));
 
+        expect(wrapper.find('[data-testid="settings-page-test-email-recipient"]').exists()).toBe(false);
         expect(fetchMock).toHaveBeenCalledWith(
             '/admin/settings/send-test-email',
             expect.objectContaining({ method: 'POST' }),
         );
         const body = fetchMock.mock.calls[0]?.[1]?.body;
         expect(JSON.parse(String(body))).toEqual({
-            email: 'target@example.com',
+            email: 'alerts@example.com',
             settings: {
                 mail_api_endpoint: 'https://api.example.com/v1/mail',
                 mail_api_token: 'form-token',
                 mail_from_address: 'hello@example.com',
                 mail_from_name: 'Portfolio',
+                mail_recipient_address: 'alerts@example.com',
                 email_on_feedback: true,
             },
         });
@@ -412,7 +417,7 @@ describe('SettingsPage', () => {
 
         const wrapper = mountPage();
         await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
-        await wrapper.get('[data-testid="settings-page-test-email-recipient"]').setValue('target@example.com');
+        await wrapper.get('[data-testid="settings-page-recipient-address"]').setValue('target@example.com');
         await wrapper.get('[data-testid="settings-page-send-test-email"]').trigger('click');
         await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -430,7 +435,7 @@ describe('SettingsPage', () => {
 
         const wrapper = mountPage();
         await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
-        await wrapper.get('[data-testid="settings-page-test-email-recipient"]').setValue('target@example.com');
+        await wrapper.get('[data-testid="settings-page-recipient-address"]').setValue('target@example.com');
         await wrapper.get('[data-testid="settings-page-send-test-email"]').trigger('click');
         await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -453,7 +458,7 @@ describe('SettingsPage', () => {
 
         const wrapper = mountPage();
         await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
-        await wrapper.get('[data-testid="settings-page-test-email-recipient"]').setValue('target@example.com');
+        await wrapper.get('[data-testid="settings-page-recipient-address"]').setValue('target@example.com');
         await wrapper.get('[data-testid="settings-page-send-test-email"]').trigger('click');
         await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -470,7 +475,7 @@ describe('SettingsPage', () => {
 
         const wrapper = mountPage();
         await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
-        await wrapper.get('[data-testid="settings-page-test-email-recipient"]').setValue('not-an-email');
+        await wrapper.get('[data-testid="settings-page-recipient-address"]').setValue('not-an-email');
         await wrapper.get('[data-testid="settings-page-send-test-email"]').trigger('click');
         await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -487,7 +492,6 @@ describe('SettingsPage', () => {
 
         await wrapper.get('[data-testid="settings-page-tab-analytics"]').trigger('click');
         await wrapper.get('[data-testid="settings-page-email-reports"]').setValue(true);
-        await wrapper.get('[data-testid="settings-page-report-recipient"]').setValue('reports@example.com');
         await wrapper.get('[data-testid="settings-page-form-analytics"]').trigger('submit');
 
         expect(putMock).toHaveBeenCalledWith(
@@ -495,7 +499,6 @@ describe('SettingsPage', () => {
             {
                 settings: {
                     analytics_email_enabled: true,
-                    analytics_email_recipient: 'reports@example.com',
                 },
             },
             expect.any(Object),

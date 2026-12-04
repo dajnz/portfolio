@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Backend\Portfolio;
 
+use App\Features\Portfolio\Infra\Mail\NotifyAdminOfFeedbackMail;
 use App\Features\Portfolio\Infra\Models\FeedbackModel;
+use App\Features\Settings\Domain\Enums\SettingName;
+use App\Features\Settings\Domain\RepositoryInterfaces\SettingRepositoryInterface;
 use Illuminate\Support\Facades\Mail;
 
 uses(\Tests\Support\Traits\InteractsWithAdmin::class);
@@ -50,8 +53,25 @@ describe('POST /api/feedback', function (): void {
         $this->postJson('/api/feedback', validFeedbackPayload())->assertCreated();
 
         Mail::assertQueued(
-            \App\Features\Portfolio\Infra\Mail\NotifyAdminOfFeedbackMail::class,
+            NotifyAdminOfFeedbackMail::class,
             fn ($mail): bool => $mail->senderName === 'Jane Doe' && $mail->excerpt() === 'A message with enough length for validation.',
+        );
+        Mail::assertQueued(
+            NotifyAdminOfFeedbackMail::class,
+            fn ($mail): bool => $mail->hasTo((string) config('mail.from.address')),
+        );
+    });
+
+    it('sends the admin notification to the configured global recipient', function (): void {
+        app(SettingRepositoryInterface::class)
+            ->saveValue(SettingName::MailRecipientAddress, 'alerts@example.com');
+        Mail::fake();
+
+        $this->postJson('/api/feedback', validFeedbackPayload())->assertCreated();
+
+        Mail::assertQueued(
+            NotifyAdminOfFeedbackMail::class,
+            fn ($mail): bool => $mail->hasTo('alerts@example.com'),
         );
     });
 
