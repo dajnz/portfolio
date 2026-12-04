@@ -1,11 +1,12 @@
 ---
 # Disk maintenance playbook — reclaims the disposable state deploys leave
-# behind: stopped containers, images no container uses, stale build cache, and
-# old release checkouts (deploy.yml runs the same tasks as its final step).
-# Safe to run at any time: the running stack is untouched and named volumes
-# (PostgreSQL, Redis, RustFS, certbot) are never pruned.
+# behind: stopped containers, images no container uses, build cache beyond a
+# size cap, and old release checkouts (deploy.yml runs the same tasks as its
+# final step). Safe to run at any time: the running stack is untouched and
+# named volumes (PostgreSQL, Redis, RustFS, certbot) are never pruned.
 #
-# Invoked via `make maintenance` (production) or `make maintenance-test`
+# Invoked via `make storage-maintenance` (production) or
+# `storage-maintenance-test`
 # (vm-test), using the same inventory groups and host_vars as deploy/rollback.
 - name: Reclaim disk space on the portfolio host
   hosts: "{{ deploy_target | default('production') }}"
@@ -14,7 +15,7 @@
   vars:
     release_root: /opt/portfolio
     prune_containers_until: 24h
-    prune_images_until: 168h
+    prune_build_cache_keep: 2GB
     prune_releases_days: 30
 
   tasks:

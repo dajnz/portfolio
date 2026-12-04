@@ -1,32 +1,27 @@
 ---
 # Shared host-side retention, imported by deploy.yml (final step) and
 # maintenance.yml. Only disposable state is pruned: stopped containers, images
-# no container uses, stale build cache, and old release checkouts. Named
-# volumes hold PostgreSQL, Redis, RustFS and certificate data and are never
-# touched, and running containers are never removed.
+# no container uses, build cache beyond a size cap, and old release checkouts.
+# Named volumes hold PostgreSQL, Redis, RustFS and certificate data and are
+# never touched, and running containers are never removed.
 #
-# Retention is time-based so a deploy or rollback inside the window still
-# works locally; older rollback images can be re-pulled from the local
-# registry, which keeps the current and previous tags.
-- name: Cleanup | Read the filesystem usage before cleanup
-  ansible.builtin.command:
-    cmd: df -h /
-  register: filesystem_df_before
-  changed_when: false
-  failed_when: false
-
-- name: Cleanup | Read the Docker disk usage before cleanup
-  ansible.builtin.command:
-    cmd: docker system df
-  register: docker_df_before
+# Images are pruned without an age window: the local registry keeps the current
+# and previous tags, so a rollback re-pulls the image it needs. Build cache is
+# capped by size (not age) because a fresh deploy creates its cache minutes
+# before this runs, and an age filter would keep all of it.
+- name: Cleanup | Read the disk usage before cleanup
+  ansible.builtin.script:
+    cmd: >-
+      {{ playbook_dir }}/scripts/disk-report.py
+      {{ release_root }}
+      /opt/registry/data
+  register: disk_before
   changed_when: false
   failed_when: false
 
 - name: Cleanup | Show the disk usage before cleanup
   ansible.builtin.debug:
-    msg:
-      - "{{ filesystem_df_before.stdout | default('filesystem usage unavailable', true) }}"
-      - "{{ docker_df_before.stdout | default('docker usage unavailable', true) }}"
+    msg: "{{ disk_before.stdout_lines | default([], true) }}"
 
 - name: Cleanup | Prune stopped containers
   ansible.builtin.command:
@@ -42,41 +37,21 @@
     and 'Total reclaimed space: 0B' not in prune_containers.stdout"
   failed_when: false
 
-- name: Cleanup | Prune dangling images
+- name: Cleanup | Prune every image no container uses
   ansible.builtin.command:
-    cmd: docker image prune --force
-  register: prune_dangling_images
-  changed_when: "prune_dangling_images.rc == 0
-    and 'Total reclaimed space: 0B' not in prune_dangling_images.stdout"
-  failed_when: false
-
-- name: Cleanup | Prune images unused for {{ prune_images_until }}
-  ansible.builtin.command:
-    argv:
-      - docker
-      - image
-      - prune
-      - --all
-      - --force
-      - --filter
-      - "until={{ prune_images_until }}"
+    cmd: docker image prune --all --force
   register: prune_images
   changed_when: "prune_images.rc == 0
     and 'Total reclaimed space: 0B' not in prune_images.stdout"
   failed_when: false
 
-- name: Cleanup | Prune build cache unused for {{ prune_images_until }}
-  ansible.builtin.command:
-    argv:
-      - docker
-      - builder
-      - prune
-      - --force
-      - --filter
-      - "until={{ prune_images_until }}"
+- name: Cleanup | Reclaim build cache beyond {{ prune_build_cache_keep }}
+  ansible.builtin.script:
+    cmd: >-
+      {{ playbook_dir }}/scripts/prune-build-cache.sh
+      {{ prune_build_cache_keep }}
   register: prune_build_cache
-  changed_when: "prune_build_cache.rc == 0
-    and 'Total reclaimed space: 0B' not in prune_build_cache.stdout"
+  changed_when: false
   failed_when: false
 
 - name: Cleanup | Prune release checkouts older than {{ prune_releases_days }} days
@@ -89,22 +64,16 @@
   changed_when: "prune_releases.rc == 0 and 'removed ' in prune_releases.stdout"
   failed_when: false
 
-- name: Cleanup | Read the Docker disk usage after cleanup
-  ansible.builtin.command:
-    cmd: docker system df
-  register: docker_df_after
-  changed_when: false
-  failed_when: false
-
-- name: Cleanup | Read the filesystem usage after cleanup
-  ansible.builtin.command:
-    cmd: df -h /
-  register: filesystem_df_after
+- name: Cleanup | Read the disk usage after cleanup
+  ansible.builtin.script:
+    cmd: >-
+      {{ playbook_dir }}/scripts/disk-report.py
+      {{ release_root }}
+      /opt/registry/data
+  register: disk_after
   changed_when: false
   failed_when: false
 
 - name: Cleanup | Show the disk usage after cleanup
   ansible.builtin.debug:
-    msg:
-      - "{{ filesystem_df_after.stdout | default('filesystem usage unavailable', true) }}"
-      - "{{ docker_df_after.stdout | default('docker usage unavailable', true) }}"
+    msg: "{{ disk_after.stdout_lines | default([], true) }}"
