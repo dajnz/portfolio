@@ -26,15 +26,11 @@ A personal portfolio and blog platform: a bilingual public site (English and
 Russian) with a custom admin panel for content, analytics, resume generation and
 backups. Made using agent-based development with manual reviews.
 
-> The project is being prepared for its first public release; there is no live
-> deployment yet.
-
 ## Features
 
 ### Public site
 
-- Landing page with a hero section, skills, featured projects, latest articles
-  and contacts.
+- Landing page with a hero section, skills, featured projects and contacts.
 - Project catalogue with detail pages, tech writeups and related skills.
 - Experience timeline.
 - Blog with full-text search, tag filtering, related articles, reactions, a
