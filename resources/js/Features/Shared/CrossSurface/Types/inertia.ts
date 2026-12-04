@@ -2143,6 +2143,8 @@ export interface components {
                 settings?: {
                     [key: string]: string | number | boolean | Record<string, never>;
                 };
+                /** @description Whether a mail API token is stored. The token itself is always masked to an empty string in `settings.mail_api_token`. */
+                mail_api_token_configured?: boolean;
             };
         };
         BackupEntryData: {

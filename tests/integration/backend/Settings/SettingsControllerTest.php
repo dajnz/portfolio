@@ -29,7 +29,8 @@ describe('SettingsController', function (): void {
                 ->where('settings.items_per_page', 12)
                 ->where('settings.site_maintenance_mode', false)
                 ->where('settings.supported_locales', ['en', 'ru'])
-                ->where('settings.email_on_feedback', true));
+                ->where('settings.email_on_feedback', true)
+                ->where('mail_api_token_configured', false));
     });
 
     it('masks the mail_api_token in the page props', function (): void {
@@ -39,7 +40,8 @@ describe('SettingsController', function (): void {
         $this->get('/admin/settings')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('settings.mail_api_token', ''));
+                ->where('settings.mail_api_token', '')
+                ->where('mail_api_token_configured', true));
     });
 
     it('keeps the stored mail_api_token when the Mail tab is saved without a new one', function (): void {

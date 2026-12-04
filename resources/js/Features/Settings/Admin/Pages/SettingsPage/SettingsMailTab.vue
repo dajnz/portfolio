@@ -9,6 +9,7 @@ const props = withDefaults(
     defineProps<{
         mail_api_endpoint: string;
         mail_api_token: string;
+        mail_api_token_configured?: boolean;
         mail_from_address: string;
         mail_from_name: string;
         email_on_feedback: boolean;
@@ -17,6 +18,7 @@ const props = withDefaults(
         test_id?: string;
     }>(),
     {
+        mail_api_token_configured: false,
         test_id: 'settings-mail-tab',
     },
 );
@@ -56,7 +58,10 @@ function fieldError(field: string): string | null {
       type="password"
       :label="t('admin.settings.api_token')"
       :error="fieldError('mail_api_token')"
-      :help="t('admin.settings.api_token_hint')"
+      :placeholder="props.mail_api_token_configured ? '••••••••••••' : undefined"
+      :help="props.mail_api_token_configured
+        ? t('admin.settings.api_token_hint')
+        : t('admin.settings.api_token_hint_empty')"
       :test_id="`${props.test_id}-api-token`"
       @update:model-value="(value: string) => emit('update:mail_api_token', value)"
     />

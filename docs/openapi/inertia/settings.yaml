@@ -20,6 +20,9 @@ components:
                       - type: integer
                       - type: boolean
                       - type: object
+                mail_api_token_configured:
+                  type: boolean
+                  description: Whether a mail API token is stored. The token itself is always masked to an empty string in `settings.mail_api_token`.
 
 paths:
   /admin/settings:

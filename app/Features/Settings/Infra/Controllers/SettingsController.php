@@ -32,6 +32,7 @@ final class SettingsController
     {
         return $inertia->render('Settings/Admin/Pages/SettingsPage', [
             'settings' => $this->getSettingsCase->all(),
+            'mail_api_token_configured' => $this->getSettingsCase->isMailApiTokenConfigured(),
         ]);
     }
 

@@ -348,6 +348,26 @@ describe('SettingsPage', () => {
         });
     });
 
+    it('shows the saved-token placeholder and hint when a token is configured', async () => {
+        const wrapper = mountPage({ mail_api_token_configured: true });
+
+        await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
+
+        const token = wrapper.get('[data-testid="settings-page-api-token"]');
+        expect(token.attributes('placeholder')).toBe('••••••••••••');
+        expect(wrapper.text()).toContain('Leave blank to keep the current token.');
+    });
+
+    it('shows the empty hint and no placeholder when no token is configured', async () => {
+        const wrapper = mountPage();
+
+        await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
+
+        const token = wrapper.get('[data-testid="settings-page-api-token"]');
+        expect(token.attributes('placeholder')).toBeUndefined();
+        expect(wrapper.text()).toContain('No mail API token is saved yet.');
+    });
+
     it('builds the analytics tab payload and saves it', async () => {
         const wrapper = mountPage();
 

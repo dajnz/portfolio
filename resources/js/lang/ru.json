@@ -491,6 +491,7 @@
             "api_endpoint": "API-адрес",
             "api_token": "API-токен",
             "api_token_hint": "Оставьте пустым, чтобы сохранить текущий токен.",
+            "api_token_hint_empty": "Токен почтового API ещё не сохранён.",
             "articles_per_page": "Статей на страницу (публично)",
             "backup_max_count": "Максимум резервных копий",
             "backup_upload_max_size": "Максимальный размер загрузки копии (КБ)",

@@ -582,6 +582,7 @@ return [
         'api_endpoint' => 'API Endpoint',
         'api_token' => 'API Token',
         'api_token_hint' => 'Leave blank to keep the current token.',
+        'api_token_hint_empty' => 'No mail API token is saved yet.',
         'from_address' => 'From Address',
         'from_name' => 'From Name',
         'test_connection' => 'Test Connection',

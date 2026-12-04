@@ -12,6 +12,12 @@ runtime support.
 
 ### Added
 
+- **Mail token configured indicator (v1.0.44 inertia):** `SettingsPageProps`
+  gained `mail_api_token_configured` (boolean) — whether a mail API token is
+  stored. The token itself stays masked to an empty string, so the admin Mail
+  tab can tell "nothing saved yet" apart from "saved but hidden" without
+  exposing the secret. `info.version` bumped to `1.0.44` in `inertia.yaml`.
+
 - **Card thumbnails (v1.0.43 inertia + v1.0.10 REST):** a new
   `ThumbnailData` schema (`path`, `retina_path` — the 1x/2x RustFS paths)
   is exposed as a nullable `thumbnail` on `ProjectCardData.screenshots[]`,

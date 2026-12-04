@@ -19,10 +19,12 @@ import { SETTINGS_TABS, useSettingsTabs } from './useSettingsTabs';
 const props = withDefaults(
     defineProps<{
         settings?: Record<string, unknown>;
+        mail_api_token_configured?: boolean;
         test_id?: string;
     }>(),
     {
         settings: () => ({}),
+        mail_api_token_configured: false,
         test_id: 'settings-page',
     },
 );
@@ -107,6 +109,7 @@ const { flagRows, flagHints, onFlagToggle } = useFeatureFlags(() => page.props.f
           v-model:mail_from_address="form.mail_from_address"
           v-model:mail_from_name="form.mail_from_name"
           v-model:email_on_feedback="form.email_on_feedback"
+          :mail_api_token_configured="props.mail_api_token_configured"
           :errors="errors"
           :is_testing="isTesting"
           :test_id="props.test_id"

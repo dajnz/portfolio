@@ -577,6 +577,7 @@ return [
         'api_endpoint' => 'API-адрес',
         'api_token' => 'API-токен',
         'api_token_hint' => 'Оставьте пустым, чтобы сохранить текущий токен.',
+        'api_token_hint_empty' => 'Токен почтового API ещё не сохранён.',
         'from_address' => 'Адрес отправителя',
         'from_name' => 'Имя отправителя',
         'test_connection' => 'Проверить подключение',
