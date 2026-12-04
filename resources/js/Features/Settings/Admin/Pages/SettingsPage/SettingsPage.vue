@@ -13,6 +13,7 @@ import SettingsMailTab from './SettingsMailTab.vue';
 import SettingsTabs from './SettingsTabs.vue';
 import { useFeatureFlags } from './useFeatureFlags';
 import { useMailConnectionTest } from './useMailConnectionTest';
+import { useSendTestEmail } from './useSendTestEmail';
 import { useSettingsForm } from './useSettingsForm';
 import { SETTINGS_TABS, useSettingsTabs } from './useSettingsTabs';
 
@@ -51,6 +52,11 @@ const {
 });
 
 const { isTesting, testMail } = useMailConnectionTest(mailPayload);
+const {
+    recipient: testEmailRecipient,
+    isSending: isSendingTestEmail,
+    sendTestEmail,
+} = useSendTestEmail(mailPayload);
 
 const { flagRows, flagHints, onFlagToggle } = useFeatureFlags(() => page.props.featureFlags);
 </script>
@@ -109,11 +115,14 @@ const { flagRows, flagHints, onFlagToggle } = useFeatureFlags(() => page.props.f
           v-model:mail_from_address="form.mail_from_address"
           v-model:mail_from_name="form.mail_from_name"
           v-model:email_on_feedback="form.email_on_feedback"
+          v-model:test_email_recipient="testEmailRecipient"
           :mail_api_token_configured="props.mail_api_token_configured"
           :errors="errors"
           :is_testing="isTesting"
+          :is_sending_test_email="isSendingTestEmail"
           :test_id="props.test_id"
           @test="testMail"
+          @send-test-email="sendTestEmail"
         />
 
         <SettingsAnalyticsTab

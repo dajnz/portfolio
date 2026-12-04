@@ -10,4 +10,5 @@ Route::middleware(['auth', 'auth.session_version', 'admin'])->group(function ():
     Route::put('/admin/settings', [SettingsController::class, 'update']);
     Route::patch('/admin/settings/feature-flags', [SettingsController::class, 'updateFeatureFlags']);
     Route::post('/admin/settings/test-mail', [SettingsController::class, 'testMail']);
+    Route::post('/admin/settings/send-test-email', [SettingsController::class, 'sendTestEmail']);
 });

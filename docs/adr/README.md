@@ -63,6 +63,7 @@ Source code and the OpenAPI specs (`docs/openapi/`) reference these as
 | [0051](0051-rustfs-image-pinning-and-asset-proxy-headers.md) | RustFS image pinning & asset-proxy forwarding headers |
 | [0052](0052-initial-tls-certificate-in-deploy.md) | Initial TLS certificate issuance in the deploy playbook |
 | [0053](0053-ssr-page-css-in-head.md) | SSR page CSS delivery — component stylesheets in the document head |
+| [0054](0054-send-test-email.md) | Send test email from the Mail settings tab |
 
 ## Format
 

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Features\Settings\Infra\Controllers;
 
+use App\Features\Settings\App\Enums\SendTestEmailStatus;
 use App\Features\Settings\App\UseCases\GetSettingsUseCase;
+use App\Features\Settings\App\UseCases\SendTestEmailUseCase;
 use App\Features\Settings\App\UseCases\TestMailUseCase;
 use App\Features\Settings\App\UseCases\UpdateFeatureFlagsUseCase;
 use App\Features\Settings\App\UseCases\UpdateSettingsUseCase;
+use App\Features\Settings\Infra\Requests\SendTestEmailRequest;
 use App\Features\Settings\Infra\Requests\TestMailRequest;
 use App\Features\Settings\Infra\Requests\UpdateFeatureFlagsRequest;
 use App\Features\Settings\Infra\Requests\UpdateSettingsRequest;
@@ -25,6 +28,7 @@ final class SettingsController
         private readonly UpdateSettingsUseCase $updateSettingsCase,
         private readonly UpdateFeatureFlagsUseCase $updateFeatureFlagsCase,
         private readonly TestMailUseCase $testMailCase,
+        private readonly SendTestEmailUseCase $sendTestEmailCase,
     ) {
     }
 
@@ -57,5 +61,18 @@ final class SettingsController
         $result = $this->testMailCase->test($request->input('settings', []));
 
         return ResponseFacade::json(['data' => $result]);
+    }
+
+    public function sendTestEmail(SendTestEmailRequest $request): JsonResponse
+    {
+        $status = $this->sendTestEmailCase->send(
+            (string) $request->input('email'),
+            (array) $request->input('settings', []),
+        );
+
+        return ResponseFacade::json(['data' => [
+            'ok' => $status === SendTestEmailStatus::Ok,
+            'status' => $status->value,
+        ]]);
     }
 }

@@ -1,4 +1,4 @@
-<!-- SettingsMailTab — the Settings page Mail tab: API Connection (endpoint, token, from address/name and the Test Connection probe) plus the Notifications checkbox. Purely presentational — values come in as props, edits go out as `update:<field>` / `test` events. -->
+<!-- SettingsMailTab — the Settings page Mail tab: API Connection (endpoint, token, from address/name, the Test Connection probe and the Send Test Email action) plus the Notifications checkbox. Purely presentational — values come in as props, edits go out as `update:<field>` / `test` / `send-test-email` events. -->
 <script setup lang="ts">
 import AdminBaseButton from '@shared-admin/AdminBaseButton.vue';
 import AdminBaseCheckbox from '@shared-admin/AdminBaseCheckbox.vue';
@@ -13,12 +13,16 @@ const props = withDefaults(
         mail_from_address: string;
         mail_from_name: string;
         email_on_feedback: boolean;
+        test_email_recipient?: string;
         errors: Record<string, string>;
         is_testing: boolean;
+        is_sending_test_email?: boolean;
         test_id?: string;
     }>(),
     {
         mail_api_token_configured: false,
+        test_email_recipient: '',
+        is_sending_test_email: false,
         test_id: 'settings-mail-tab',
     },
 );
@@ -29,7 +33,9 @@ const emit = defineEmits<{
     'update:mail_from_address': [value: string];
     'update:mail_from_name': [value: string];
     'update:email_on_feedback': [value: boolean];
+    'update:test_email_recipient': [value: string];
     test: [];
+    'send-test-email': [];
 }>();
 
 const { t } = useI18n();
@@ -91,6 +97,26 @@ function fieldError(field: string): string | null {
     >
       {{ t('admin.settings.test_connection') }}
     </AdminBaseButton>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
+      <AdminBaseInput
+        :model-value="props.test_email_recipient"
+        type="email"
+        :label="t('admin.settings.test_email_recipient')"
+        :test_id="`${props.test_id}-test-email-recipient`"
+        @update:model-value="(value: string) => emit('update:test_email_recipient', value)"
+      />
+      <div class="flex items-end">
+        <AdminBaseButton
+          type="button"
+          variant="secondary"
+          :loading="props.is_sending_test_email"
+          :test_id="`${props.test_id}-send-test-email`"
+          @click="emit('send-test-email')"
+        >
+          {{ t('admin.settings.send_test_email') }}
+        </AdminBaseButton>
+      </div>
+    </div>
   </fieldset>
 
   <fieldset class="space-y-3">

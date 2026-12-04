@@ -118,8 +118,10 @@ use App\Features\Projects\Infra\Services\QueuedScreenshotThumbnailScheduler;
 use App\Features\Resume\Infra\Services\GeneratedResumePdfAssetPathProvider;
 use App\Features\Resume\Infra\Services\ResumePdfRenderer;
 use App\Features\Settings\App\Contracts\MailTransportTesterInterface;
+use App\Features\Settings\App\Contracts\TestEmailSenderInterface;
 use App\Features\Settings\Domain\RepositoryInterfaces\FeatureFlagRepositoryInterface;
 use App\Features\Settings\Domain\RepositoryInterfaces\SettingRepositoryInterface;
+use App\Features\Settings\Infra\Mail\LaravelTestEmailSender;
 use App\Features\Settings\Infra\Repositories\EloquentFeatureFlagRepository;
 use App\Features\Settings\Infra\Repositories\EloquentSettingRepository;
 use App\Features\Settings\Infra\Services\HttpMailTransportTester;
@@ -623,6 +625,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             MailTransportTesterInterface::class,
             HttpMailTransportTester::class,
+        );
+
+        $this->app->bind(
+            TestEmailSenderInterface::class,
+            LaravelTestEmailSender::class,
         );
 
         $this->app->bind(
