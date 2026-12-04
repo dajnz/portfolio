@@ -55,7 +55,8 @@ function fieldError(field: string): string | null {
       type="url"
       :label="t('admin.settings.api_endpoint')"
       :error="fieldError('mail_api_endpoint')"
-      :placeholder="'https://api.example.com/v1/mail'"
+      :placeholder="'https://api.notisend.ru/v1/email/messages'"
+      :help="t('admin.settings.api_endpoint_hint')"
       :test_id="`${props.test_id}-api-endpoint`"
       @update:model-value="(value: string) => emit('update:mail_api_endpoint', value)"
     />
@@ -77,6 +78,7 @@ function fieldError(field: string): string | null {
         type="email"
         :label="t('admin.settings.from_address')"
         :error="fieldError('mail_from_address')"
+        :help="t('admin.settings.from_address_hint')"
         :test_id="`${props.test_id}-from-address`"
         @update:model-value="(value: string) => emit('update:mail_from_address', value)"
       />
