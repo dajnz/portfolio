@@ -1,0 +1,28 @@
+---
+# Disk maintenance playbook — reclaims the disposable state deploys leave
+# behind: stopped containers, images no container uses, stale build cache, and
+# old release checkouts (deploy.yml runs the same tasks as its final step).
+# Safe to run at any time: the running stack is untouched and named volumes
+# (PostgreSQL, Redis, RustFS, certbot) are never pruned.
+#
+# Invoked via `make maintenance` (production) or `make maintenance-test`
+# (vm-test), using the same inventory groups and host_vars as deploy/rollback.
+- name: Reclaim disk space on the portfolio host
+  hosts: "{{ deploy_target | default('production') }}"
+  gather_facts: false
+  become: true
+  vars:
+    release_root: /opt/portfolio
+    prune_containers_until: 24h
+    prune_images_until: 168h
+    prune_releases_days: 30
+
+  tasks:
+    - name: 0 | Validate the deployment target config
+      ansible.builtin.import_tasks: tasks/assert_target_config.yml
+
+    - name: 0 | Select the sudo implementation Ansible can drive
+      ansible.builtin.import_tasks: tasks/select_become_exe.yml
+
+    - name: 1 | Reclaim disposable disk state
+      ansible.builtin.import_tasks: tasks/prune_host.yml

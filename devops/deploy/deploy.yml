@@ -59,6 +59,10 @@
 #  10. Issue the initial Let's Encrypt certificate when the lineage is missing
 #      and restart nginx when its running config lacks the HTTPS block
 #      (production profile only; ADR-0052)
+#  11. Reclaim disk space: prune stopped containers (>24h), unused images and
+#      build cache (>7d), and release checkouts (>30d). Named volumes are never
+#      pruned (tasks/prune_host.yml; `make maintenance` runs the same tasks
+#      without a deploy)
 #
 # Bash/Python snippets live in devops/deploy/scripts/ (shipped to the server
 # via the `script:` module); this file stays a thin orchestrator of pure
@@ -76,6 +80,9 @@
     release_root: /opt/portfolio
     deploy_wait_seconds: 600
     allow_schema_downgrade: "0"
+    prune_containers_until: 24h
+    prune_images_until: 168h
+    prune_releases_days: 30
     deploy_profile: "{{ 'vm-test' if (deploy_target | default('production')) == 'vm_test' else 'production' }}"
     tls_mode: "{{ 'provided' if deploy_profile == 'vm-test' else 'certbot' }}"
     env_prod_path: "{{ release_root }}/{{ '.env.prod.test' if deploy_profile == 'vm-test' else '.env.prod' }}"
@@ -808,7 +815,9 @@
 
     - name: 8 | Run registry garbage collection when tags were deleted
       ansible.builtin.command:
-        cmd: docker exec registry registry garbage-collect /etc/docker/registry/config.yml
+        cmd: >-
+          docker exec registry registry garbage-collect --delete-untagged
+          /etc/docker/registry/config.yml
       when: "'deleted=' in registry_prune.stdout and 'deleted=0' not in registry_prune.stdout"
       changed_when: false
 
@@ -972,3 +981,7 @@
           nginx:
           {{ 'restarted' if nginx_https_block.rc != 0 else 'HTTPS block already active' }}
       when: tls_mode == 'certbot'
+
+    # ---------------------------------------------------------------- 11
+    - name: 11 | Reclaim disposable disk state
+      ansible.builtin.import_tasks: tasks/prune_host.yml
