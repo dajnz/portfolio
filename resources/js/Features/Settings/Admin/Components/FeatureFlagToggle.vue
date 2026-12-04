@@ -40,7 +40,7 @@ function onToggle(value: boolean): void {
       </span>
       <span
         v-if="props.hint"
-        class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400"
+        class="mt-0.5 block text-xs text-slate-400 dark:text-slate-500"
       >
         {{ props.hint }}
       </span>

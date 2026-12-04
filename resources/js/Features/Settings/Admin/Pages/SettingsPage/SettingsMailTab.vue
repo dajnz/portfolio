@@ -50,7 +50,7 @@ function fieldError(field: string): string | null {
     <legend class="text-lg font-medium text-slate-600 dark:text-slate-400">
       {{ t('admin.settings.api_connection') }}
     </legend>
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
       <div class="flex-1">
         <AdminBaseInput
           :model-value="props.mail_api_endpoint"
@@ -66,6 +66,7 @@ function fieldError(field: string): string | null {
       <AdminBaseButton
         type="button"
         variant="secondary"
+        class="sm:mt-[26px]"
         :loading="props.is_testing"
         :test_id="`${props.test_id}-test-connection`"
         @click="emit('test')"
@@ -103,7 +104,7 @@ function fieldError(field: string): string | null {
         @update:model-value="(value: string) => emit('update:mail_from_name', value)"
       />
     </div>
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
       <div class="flex-1">
         <AdminBaseInput
           :model-value="props.mail_recipient_address"
@@ -118,6 +119,7 @@ function fieldError(field: string): string | null {
       <AdminBaseButton
         type="button"
         variant="secondary"
+        class="sm:mt-[26px]"
         :loading="props.is_sending_test_email"
         :test_id="`${props.test_id}-send-test-email`"
         @click="emit('send-test-email')"
