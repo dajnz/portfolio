@@ -921,7 +921,7 @@
           records at this host and let inbound port 80 reach nginx, then re-run
           the deploy. certbot said:
           {{ (certificate_issuance.stderr | trim) or (certificate_issuance.stdout | trim) }}
-      when: certificate_issuance is defined and certificate_issuance.rc != 0
+      when: (certificate_issuance.rc | default(0)) != 0
 
     - name: 10 | Resolve a running nginx container
       ansible.builtin.command:
