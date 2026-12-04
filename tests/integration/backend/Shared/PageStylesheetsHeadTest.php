@@ -42,10 +42,12 @@ describe('Page component stylesheets in the document head', function (): void {
             ->not->toContain(URL::asset('build/assets/LandingPage-test.css'));
     });
 
-    it('renders the page stylesheets before the head closes', function (): void {
+    it('renders the page stylesheet after its dependencies and before the head closes', function (): void {
         $body = $this->get('/')->getContent();
 
-        expect(strpos($body, 'assets/LandingPage-test.css'))
+        expect(strpos($body, 'assets/PublicPageLayout-test.css'))
+            ->toBeLessThan(strpos($body, 'assets/LandingPage-test.css'))
+            ->and(strpos($body, 'assets/LandingPage-test.css'))
             ->toBeLessThan(strpos($body, '</head>'));
     });
 });

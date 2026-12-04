@@ -22,12 +22,12 @@ function componentStylesheets(component: string): string[] {
             return;
         }
 
-        for (const stylesheet of chunk.css ?? []) {
-            files.add(stylesheet);
-        }
-
         for (const imported of chunk.imports ?? []) {
             visit(imported);
+        }
+
+        for (const stylesheet of chunk.css ?? []) {
+            files.add(stylesheet);
         }
     };
 
@@ -50,12 +50,20 @@ test.describe('public page stylesheets', () => {
         const html = await (await request.get('/')).text();
         const head = html.slice(0, html.indexOf('</head>'));
         const stylesheets = componentStylesheets('Portfolio/Public/Pages/LandingPage');
+        const headStylesheets = [...head.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(
+            (match) => match[1],
+        );
 
         expect(stylesheets.length).toBeGreaterThan(0);
 
         for (const stylesheet of stylesheets) {
             expect(head).toContain(`/build/${stylesheet}`);
         }
+
+        // The page chunk's CSS comes after its dependencies' CSS, the order
+        // the runtime preload helper used before the links moved to the head:
+        // page-level overrides of shared component rules depend on it.
+        expect(headStylesheets.at(-1)).toContain(`/build/${stylesheets.at(-1)}`);
     });
 
     test('renders the server-side markup styled before hydration', async ({ page }) => {
@@ -67,5 +75,19 @@ test.describe('public page stylesheets', () => {
             'Inertia SSR must be running for the e2e stack — `make test-e2e` starts it',
         ).toHaveCount(1);
         await expect(page.locator('.header__nav')).toHaveCSS('display', 'flex');
+    });
+
+    test('keeps the page toolbar overrides above the shared component CSS', async ({ page }) => {
+        await page.goto('/projects');
+
+        await expect(page.locator('.projects-toolbar__search')).toHaveCSS('max-width', 'none');
+        await expect(page.locator('.projects-toolbar__tags')).toHaveCSS('max-width', 'none');
+        await expect(page.locator('.projects-toolbar__toggle')).toHaveCSS('display', 'none');
+
+        await page.goto('/blog');
+
+        await expect(page.locator('.blog-toolbar__search')).toHaveCSS('max-width', 'none');
+        await expect(page.locator('.blog-toolbar__tags')).toHaveCSS('max-width', 'none');
+        await expect(page.locator('.blog-toolbar__toggle')).toHaveCSS('display', 'none');
     });
 });

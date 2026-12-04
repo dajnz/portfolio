@@ -18,28 +18,28 @@ function pageStylesheets(bool $servedByDevServer = false, ?string $manifestPath 
 }
 
 describe('PageStylesheets', function (): void {
-    it('collects the page stylesheet and its nested static-import stylesheets in order', function (): void {
+    it('collects the page stylesheet after its nested static-import stylesheets', function (): void {
         expect(pageStylesheets()->filesFor('Portfolio/Public/Pages/LandingPage'))->toBe([
-            'assets/LandingPage-test.css',
-            'assets/PublicPageLayout-test.css',
             'assets/ThemeSwitch-test.css',
+            'assets/PublicPageLayout-test.css',
             'assets/createInertiaApp-test.css',
+            'assets/LandingPage-test.css',
         ]);
     });
 
     it('skips stylesheets the page entry point already links', function (): void {
         expect(pageStylesheets()->filesFor('Portfolio/Public/Pages/LandingPage', 'resources/js/app.ts'))->toBe([
-            'assets/LandingPage-test.css',
-            'assets/PublicPageLayout-test.css',
             'assets/ThemeSwitch-test.css',
+            'assets/PublicPageLayout-test.css',
+            'assets/LandingPage-test.css',
         ]);
     });
 
     it('deduplicates chunks shared by several import branches', function (): void {
         expect(pageStylesheets()->filesFor('Blog/Public/Pages/BlogIndexPage'))->toBe([
-            'assets/BlogIndexPage-test.css',
-            'assets/PublicPageLayout-test.css',
             'assets/ThemeSwitch-test.css',
+            'assets/PublicPageLayout-test.css',
+            'assets/BlogIndexPage-test.css',
         ]);
     });
 

@@ -95,12 +95,15 @@ final class PageStylesheets
             return;
         }
 
-        foreach ((array) ($chunk['css'] ?? []) as $file) {
-            $files[$file] = true;
-        }
-
+        // Dependencies first, the chunk's own CSS last: page-level styles
+        // override shared component rules at equal specificity, exactly as
+        // they did when Vite injected the links while loading the chunk.
         foreach ((array) ($chunk['imports'] ?? []) as $import) {
             $this->collectStylesheets($import, $visited, $files);
+        }
+
+        foreach ((array) ($chunk['css'] ?? []) as $file) {
+            $files[$file] = true;
         }
     }
 
