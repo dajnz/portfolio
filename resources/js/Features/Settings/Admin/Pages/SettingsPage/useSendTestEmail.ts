@@ -10,7 +10,6 @@ interface SendTestEmailResponse {
 }
 
 export interface UseSendTestEmailApi {
-    recipient: Ref<string>;
     isSending: Ref<boolean>;
     sendTestEmail: () => Promise<void>;
 }
@@ -22,7 +21,6 @@ export function useSendTestEmail(mailPayload: () => SettingsPayload): UseSendTes
     const toast = useToast();
     const { post } = useJsonApi();
 
-    const recipient = ref('');
     const isSending = ref(false);
 
     async function sendTestEmail(): Promise<void> {
@@ -30,7 +28,8 @@ export function useSendTestEmail(mailPayload: () => SettingsPayload): UseSendTes
             return;
         }
 
-        const email = recipient.value.trim();
+        const payload = mailPayload();
+        const email = String(payload.mail_recipient_address ?? '').trim();
 
         if (!EMAIL_PATTERN.test(email)) {
             toast.show(t('admin.settings.test_email_invalid_recipient'), { variant: 'error' });
@@ -42,7 +41,7 @@ export function useSendTestEmail(mailPayload: () => SettingsPayload): UseSendTes
 
         try {
             const response = await post<SendTestEmailResponse>('/admin/settings/send-test-email', {
-                json: { email, settings: mailPayload() },
+                json: { email, settings: payload },
             });
 
             if (response.data.ok) {
@@ -68,5 +67,5 @@ export function useSendTestEmail(mailPayload: () => SettingsPayload): UseSendTes
         }
     }
 
-    return { recipient, isSending, sendTestEmail };
+    return { isSending, sendTestEmail };
 }

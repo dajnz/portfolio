@@ -10,6 +10,7 @@ use App\Features\Shared\Infra\Services\LaravelAnalyticsConfig;
 use Illuminate\Support\Facades\Mail;
 use Tests\Fakes\InMemoryFeedbackRepository;
 use Tests\Fakes\InMemorySettingRepository;
+use Tests\Support\Fakes\FakeSettingsReadRepository;
 
 beforeEach(function (): void {
     $this->feedback = new InMemoryFeedbackRepository();
@@ -18,7 +19,9 @@ beforeEach(function (): void {
         $this->feedback,
         $this->settings,
         new LaravelAnalyticsConfig(),
-        new LaravelFeedbackNotificationMailer(),
+        new LaravelFeedbackNotificationMailer(new FakeSettingsReadRepository([
+            'mail_recipient_address' => 'admin@example.com',
+        ])),
     );
 });
 

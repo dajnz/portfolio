@@ -28,7 +28,7 @@ final class SendDailyDigestUseCase
     public function sendForDay(DateTimeImmutable $day): void
     {
         $enabled = (bool) $this->settings->value(SettingName::AnalyticsEmailEnabled, false);
-        $recipient = (string) $this->settings->value(SettingName::AnalyticsEmailRecipient, '');
+        $recipient = (string) $this->settings->value(SettingName::MailRecipientAddress, '');
 
         if (!$enabled || $recipient === '') {
             return;

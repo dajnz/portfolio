@@ -18,12 +18,12 @@ enum SettingName: string
     case ArticlesPerPage = 'articles_per_page';
     case ExperienceItemsPerPage = 'experience_items_per_page';
     case AnalyticsEmailEnabled = 'analytics_email_enabled';
-    case AnalyticsEmailRecipient = 'analytics_email_recipient';
     case EmailOnFeedback = 'email_on_feedback';
     case MailApiEndpoint = 'mail_api_endpoint';
     case MailApiToken = 'mail_api_token';
     case MailFromAddress = 'mail_from_address';
     case MailFromName = 'mail_from_name';
+    case MailRecipientAddress = 'mail_recipient_address';
     case BackupMaxCount = 'backup_max_count';
     case BackupUploadMaxSize = 'backup_upload_max_size';
     case TrashRetentionDays = 'trash_retention_days';
@@ -44,11 +44,11 @@ enum SettingName: string
             self::BackupUploadMaxSize,
             self::TrashRetentionDays,
             self::ImageMaxDimension => SettingType::Integer,
-            self::AnalyticsEmailRecipient,
             self::MailApiEndpoint,
             self::MailApiToken,
             self::MailFromAddress,
-            self::MailFromName => SettingType::String,
+            self::MailFromName,
+            self::MailRecipientAddress => SettingType::String,
         };
     }
 }

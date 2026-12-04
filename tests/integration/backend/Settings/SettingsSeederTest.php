@@ -27,12 +27,12 @@ describe('SettingsSeeder', function (): void {
             'articles_per_page',
             'experience_items_per_page',
             'analytics_email_enabled',
-            'analytics_email_recipient',
             'email_on_feedback',
             'mail_api_endpoint',
             'mail_api_token',
             'mail_from_address',
             'mail_from_name',
+            'mail_recipient_address',
             'backup_max_count',
             'backup_upload_max_size',
             'trash_retention_days',
@@ -55,6 +55,7 @@ describe('SettingsSeeder', function (): void {
             ->and($values['experience_items_per_page'])->toBe((string) config('portfolio.experience_items_per_page'))
             ->and($values['analytics_email_enabled'])->toBe('0')
             ->and($values['email_on_feedback'])->toBe('1')
+            ->and($values['mail_recipient_address'])->toBe('')
             ->and($values['backup_max_count'])->toBe((string) config('backup.max_count'))
             ->and($values['backup_upload_max_size'])->toBe('102400')
             ->and($values['trash_retention_days'])->toBe('30')

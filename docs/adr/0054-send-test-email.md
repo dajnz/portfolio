@@ -1,6 +1,6 @@
 # ADR-0054: Send test email from the Mail settings tab
 
-- **Status:** Accepted
+- **Status:** Accepted (test-email target input replaced by the global recipient in ADR-0056)
 - **Date:** 2026-12-04
 - **Source:** user request — the "Test Connection" probe proves the endpoint is reachable but never delivers a message.
 - **Supersedes:** —

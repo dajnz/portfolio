@@ -1,6 +1,6 @@
 # ADR-0017: Analytics: privacy, metrics, reports & dashboard
 
-- **Status:** Accepted
+- **Status:** Accepted (report recipient moved to the global mail recipient by ADR-0056)
 - **Date:** 2026-10-09
 - **Source:** archived implementation plan (§2), IDs: A9, B4, B24, B25, B30, B32, B33, B283, B284, B285, B286, B287, B288, B289, B290, B291, B292, B293, B294, B295, B296, B297, B342
 - **Supersedes:** —
