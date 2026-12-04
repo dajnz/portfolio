@@ -9,7 +9,9 @@ use App\Features\Settings\Domain\RepositoryInterfaces\SettingRepositoryInterface
 
 /**
  * Flat `key => typed value` map of every setting row, shared to the
- * Settings page, with the `mail_api_token` secret masked.
+ * Settings page, with the `mail_api_token` secret masked. Also reports
+ * whether a token is stored, so the UI can show a "token saved" hint
+ * without exposing the secret.
  */
 final class GetSettingsUseCase
 {
@@ -30,5 +32,12 @@ final class GetSettingsUseCase
         }
 
         return $settings;
+    }
+
+    public function isMailApiTokenConfigured(): bool
+    {
+        $value = $this->repository->value(SettingName::MailApiToken);
+
+        return is_string($value) && $value !== '';
     }
 }

@@ -491,6 +491,7 @@
             "api_endpoint": "API Endpoint",
             "api_token": "API Token",
             "api_token_hint": "Leave blank to keep the current token.",
+            "api_token_hint_empty": "No mail API token is saved yet.",
             "articles_per_page": "Articles Per Page (public)",
             "backup_max_count": "Backup Max Count",
             "backup_upload_max_size": "Backup Upload Max Size (KB)",
@@ -518,6 +519,7 @@
             "projects_per_page": "Projects Per Page (public)",
             "report_recipient_email": "Report Recipient Email",
             "reports": "Reports",
+            "send_test_email": "Send Test Email",
             "site_status": "Site Status",
             "social_reactions": "Blog reactions",
             "social_reactions_hint": "Show like/dislike buttons on blog articles.",
@@ -528,6 +530,11 @@
             "test_connection_ok": "Mail API connection successful.",
             "test_connection_unauthorized": "The mail API rejected the token.",
             "test_connection_unreachable": "Could not reach the mail API endpoint.",
+            "test_email_failed": "Failed to send the test email. Check the mail API settings.",
+            "test_email_invalid_recipient": "Enter a valid email address.",
+            "test_email_not_configured": "Mail settings are not fully configured: set the API endpoint, token and from address.",
+            "test_email_recipient": "Test Email Recipient",
+            "test_email_sent": "Test email sent successfully.",
             "title": "Settings",
             "trash_retention_days": "Trash Retention Days"
         },
@@ -822,7 +829,11 @@
         "feedback_intro": ":sender_name (:sender_email) sent you a message:",
         "feedback_subject": "New feedback received",
         "feedback_title": "New Feedback",
-        "feedback_view_all": "View feedback"
+        "feedback_view_all": "View feedback",
+        "test_email_body": "This is a test email sent from the admin Settings page. If you received it, your mail settings work.",
+        "test_email_footer": "You can safely ignore this message.",
+        "test_email_subject": "Test email from your portfolio",
+        "test_email_title": "Test Email"
     },
     "nav": {
         "about_me": "About Me",

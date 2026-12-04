@@ -491,6 +491,7 @@
             "api_endpoint": "API-адрес",
             "api_token": "API-токен",
             "api_token_hint": "Оставьте пустым, чтобы сохранить текущий токен.",
+            "api_token_hint_empty": "Токен почтового API ещё не сохранён.",
             "articles_per_page": "Статей на страницу (публично)",
             "backup_max_count": "Максимум резервных копий",
             "backup_upload_max_size": "Максимальный размер загрузки копии (КБ)",
@@ -518,6 +519,7 @@
             "projects_per_page": "Проектов на страницу (публично)",
             "report_recipient_email": "Email получателя отчётов",
             "reports": "Отчёты",
+            "send_test_email": "Отправить тестовое письмо",
             "site_status": "Статус сайта",
             "social_reactions": "Реакции в блоге",
             "social_reactions_hint": "Показывать кнопки «Нравится/Не нравится» на статьях блога.",
@@ -528,6 +530,11 @@
             "test_connection_ok": "Подключение к почтовому API успешно.",
             "test_connection_unauthorized": "Почтовый API отклонил токен.",
             "test_connection_unreachable": "Не удалось подключиться к почтовому API.",
+            "test_email_failed": "Не удалось отправить тестовое письмо. Проверьте настройки почтового API.",
+            "test_email_invalid_recipient": "Введите корректный адрес электронной почты.",
+            "test_email_not_configured": "Почтовые настройки заполнены не полностью: укажите API-адрес, токен и адрес отправителя.",
+            "test_email_recipient": "Получатель тестового письма",
+            "test_email_sent": "Тестовое письмо успешно отправлено.",
             "title": "Настройки",
             "trash_retention_days": "Срок хранения в корзине, дней"
         },
@@ -822,7 +829,11 @@
         "feedback_intro": ":sender_name (:sender_email) отправил(а) вам сообщение:",
         "feedback_subject": "Новый отзыв получен",
         "feedback_title": "Новый отзыв",
-        "feedback_view_all": "Открыть отзывы"
+        "feedback_view_all": "Открыть отзывы",
+        "test_email_body": "Это тестовое письмо, отправленное со страницы настроек администратора. Если вы его получили, почтовые настройки работают.",
+        "test_email_footer": "Это сообщение можно проигнорировать.",
+        "test_email_subject": "Тестовое письмо из вашего портфолио",
+        "test_email_title": "Тестовое письмо"
     },
     "nav": {
         "about_me": "Обо мне",

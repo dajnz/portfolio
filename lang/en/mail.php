@@ -29,4 +29,8 @@ return [
     'analytics_article' => 'Article',
     'analytics_views' => 'Views',
     'analytics_none' => 'No data available.',
+    'test_email_subject' => 'Test email from your portfolio',
+    'test_email_title' => 'Test Email',
+    'test_email_body' => 'This is a test email sent from the admin Settings page. If you received it, your mail settings work.',
+    'test_email_footer' => 'You can safely ignore this message.',
 ];

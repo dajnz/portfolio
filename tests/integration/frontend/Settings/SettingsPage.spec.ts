@@ -348,6 +348,117 @@ describe('SettingsPage', () => {
         });
     });
 
+    it('shows the saved-token placeholder and hint when a token is configured', async () => {
+        const wrapper = mountPage({ mail_api_token_configured: true });
+
+        await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
+
+        const token = wrapper.get('[data-testid="settings-page-api-token"]');
+        expect(token.attributes('placeholder')).toBe('••••••••••••');
+        expect(wrapper.text()).toContain('Leave blank to keep the current token.');
+    });
+
+    it('shows the empty hint and no placeholder when no token is configured', async () => {
+        const wrapper = mountPage();
+
+        await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
+
+        const token = wrapper.get('[data-testid="settings-page-api-token"]');
+        expect(token.attributes('placeholder')).toBeUndefined();
+        expect(wrapper.text()).toContain('No mail API token is saved yet.');
+    });
+
+    it('sends a test email with the target address and current mail form values', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ data: { ok: true, status: 'ok' } }),
+        });
+        vi.mocked(fetch).mockImplementation(fetchMock);
+        document.cookie = 'XSRF-TOKEN=abc123';
+
+        const wrapper = mountPage();
+        await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
+        await wrapper.get('[data-testid="settings-page-api-token"]').setValue('form-token');
+        await wrapper.get('[data-testid="settings-page-test-email-recipient"]').setValue('target@example.com');
+        await wrapper.get('[data-testid="settings-page-send-test-email"]').trigger('click');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/admin/settings/send-test-email',
+            expect.objectContaining({ method: 'POST' }),
+        );
+        const body = fetchMock.mock.calls[0]?.[1]?.body;
+        expect(JSON.parse(String(body))).toEqual({
+            email: 'target@example.com',
+            settings: {
+                mail_api_endpoint: 'https://api.example.com/v1/mail',
+                mail_api_token: 'form-token',
+                mail_from_address: 'hello@example.com',
+                mail_from_name: 'Portfolio',
+                email_on_feedback: true,
+            },
+        });
+        expect(toastStore.toasts).toHaveLength(1);
+        expect(toastStore.toasts[0]).toMatchObject({
+            variant: 'success',
+            message: 'Test email sent successfully.',
+        });
+    });
+
+    it('toasts when the test email settings are incomplete', async () => {
+        vi.mocked(fetch).mockResolvedValue(
+            new Response(JSON.stringify({ data: { ok: false, status: 'not_configured' } }), { status: 200 }),
+        );
+
+        const wrapper = mountPage();
+        await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
+        await wrapper.get('[data-testid="settings-page-test-email-recipient"]').setValue('target@example.com');
+        await wrapper.get('[data-testid="settings-page-send-test-email"]').trigger('click');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(toastStore.toasts).toHaveLength(1);
+        expect(toastStore.toasts[0]).toMatchObject({
+            variant: 'error',
+            message: 'Mail settings are not fully configured: set the API endpoint, token and from address.',
+        });
+    });
+
+    it('toasts when the test email delivery fails', async () => {
+        vi.mocked(fetch).mockResolvedValue(
+            new Response(JSON.stringify({ data: { ok: false, status: 'failed' } }), { status: 200 }),
+        );
+
+        const wrapper = mountPage();
+        await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
+        await wrapper.get('[data-testid="settings-page-test-email-recipient"]').setValue('target@example.com');
+        await wrapper.get('[data-testid="settings-page-send-test-email"]').trigger('click');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(toastStore.toasts).toHaveLength(1);
+        expect(toastStore.toasts[0]).toMatchObject({
+            variant: 'error',
+            message: 'Failed to send the test email. Check the mail API settings.',
+        });
+    });
+
+    it('rejects an invalid test email recipient without a request', async () => {
+        const fetchMock = vi.fn();
+        vi.mocked(fetch).mockImplementation(fetchMock);
+
+        const wrapper = mountPage();
+        await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
+        await wrapper.get('[data-testid="settings-page-test-email-recipient"]').setValue('not-an-email');
+        await wrapper.get('[data-testid="settings-page-send-test-email"]').trigger('click');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(toastStore.toasts).toHaveLength(1);
+        expect(toastStore.toasts[0]).toMatchObject({
+            variant: 'error',
+            message: 'Enter a valid email address.',
+        });
+    });
+
     it('builds the analytics tab payload and saves it', async () => {
         const wrapper = mountPage();
 
