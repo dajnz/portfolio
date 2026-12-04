@@ -244,18 +244,19 @@ Each successful deploy ends with a retention step (`deploy.yml` step 11,
 `tasks/prune_host.yml`), and the same tasks run on demand:
 
 ```bash
-make maintenance        # production
-make maintenance-test   # vm-test
+make storage-maintenance        # production
+make storage-maintenance-test   # vm-test
 ```
 
-`make maintenance` is safe to run at any time and does not need a deploy — use
-it to reclaim space after failed or awkward runs, or between releases.
+`make storage-maintenance` is safe to run at any time and does not need a
+deploy — use it to reclaim space after failed or awkward runs, or between
+releases.
 
 | Pruned | Retained |
 |---|---|
 | stopped containers older than 24 h | running containers |
-| images no container uses, older than 7 days | images inside the window (the current deploy and recent rollbacks) |
-| build cache unused for 7 days | recent build cache |
+| every image no container uses | images used by the running stack |
+| build cache beyond 2 GB | the most recently used 2 GB of build cache |
 | release checkouts in `/opt/portfolio/releases` unused for 30 days | the checkout the deploy just created |
 
 Named volumes (`pgdata`, `redisdata`, `rustfsdata`, `certbot_certs`,
@@ -264,10 +265,17 @@ running container. Registry tags keep the current and previous deploy, and the
 garbage collection step now also deletes untagged manifests
 (`--delete-untagged`).
 
-An image pruned from the host can still serve a rollback: Swarm re-pulls it
-from the local registry, which keeps the previous tag. A pruned release
-checkout is harmless too — the next deploy re-clones it when its manifest is
-missing.
+Images are pruned without an age window because a fresh deploy builds most of
+them minutes before the cleanup runs; an age filter would keep every generation
+forever on a frequently deployed host. Build cache is capped by size for the
+same reason. The trade-off is a slower rebuild when an old cache would
+otherwise have been kept, and a rollback that re-pulls its image from the local
+registry.
+
+The cleanup prints a compact report before and after (`disk-report.py`): host
+filesystem, Docker images/containers/volumes/build cache, local registry size,
+and release checkout size. A pruned release checkout is harmless — the next
+deploy re-clones it when its manifest is missing.
 
 The retention values are playbook variables; override them for a one-off run
 with a direct invocation:
@@ -275,5 +283,5 @@ with a direct invocation:
 ```bash
 ansible-playbook --ask-become-pass -i devops/deploy/hosts.yml \
   devops/deploy/maintenance.yml -e "deploy_target=production" \
-  -e "prune_images_until=24h" -e "prune_releases_days=7"
+  -e "prune_build_cache_keep=5GB" -e "prune_releases_days=7"
 ```
