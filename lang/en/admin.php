@@ -594,6 +594,7 @@ return [
         'test_email_sent' => 'Test email sent successfully.',
         'test_email_not_configured' => 'Mail settings are not fully configured: set the API endpoint, token and from address.',
         'test_email_failed' => 'Failed to send the test email. Check the mail API settings.',
+        'test_email_failed_with_reason' => 'Failed to send the test email: :reason',
         'test_email_invalid_recipient' => 'Enter a valid email address.',
         'notifications' => 'Notifications',
         'email_on_feedback' => 'Email on Feedback',

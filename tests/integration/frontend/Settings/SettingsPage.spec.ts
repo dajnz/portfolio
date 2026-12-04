@@ -441,6 +441,29 @@ describe('SettingsPage', () => {
         });
     });
 
+    it('shows the provider reason when the test email is rejected', async () => {
+        vi.mocked(fetch).mockResolvedValue(
+            new Response(
+                JSON.stringify({
+                    data: { ok: false, status: 'failed', message: 'from_email is empty' },
+                }),
+                { status: 200 },
+            ),
+        );
+
+        const wrapper = mountPage();
+        await wrapper.get('[data-testid="settings-page-tab-mail"]').trigger('click');
+        await wrapper.get('[data-testid="settings-page-test-email-recipient"]').setValue('target@example.com');
+        await wrapper.get('[data-testid="settings-page-send-test-email"]').trigger('click');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(toastStore.toasts).toHaveLength(1);
+        expect(toastStore.toasts[0]).toMatchObject({
+            variant: 'error',
+            message: 'Failed to send the test email: from_email is empty',
+        });
+    });
+
     it('rejects an invalid test email recipient without a request', async () => {
         const fetchMock = vi.fn();
         vi.mocked(fetch).mockImplementation(fetchMock);

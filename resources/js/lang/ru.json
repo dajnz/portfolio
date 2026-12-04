@@ -531,6 +531,7 @@
             "test_connection_unauthorized": "Почтовый API отклонил токен.",
             "test_connection_unreachable": "Не удалось подключиться к почтовому API.",
             "test_email_failed": "Не удалось отправить тестовое письмо. Проверьте настройки почтового API.",
+            "test_email_failed_with_reason": "Не удалось отправить тестовое письмо: :reason",
             "test_email_invalid_recipient": "Введите корректный адрес электронной почты.",
             "test_email_not_configured": "Почтовые настройки заполнены не полностью: укажите API-адрес, токен и адрес отправителя.",
             "test_email_recipient": "Получатель тестового письма",
