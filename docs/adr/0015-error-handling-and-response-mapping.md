@@ -23,7 +23,7 @@ Laravel 13 removed the `App\Exceptions\Handler` class and its default middleware
 ## Consequences
 
 - All error-mapping changes happen in `bootstrap/app.php` plus `ErrorResponseFactory`; there is no `Handler` class to extend.
-- Backend tests that hit web-group routes with `X-Inertia` must mirror the asset-version computation (`hash_file('xxh128', public_path('build/manifest.json'))`) or receive a 409.
+- Backend tests that hit web-group routes with `X-Inertia` must mirror the asset-version computation (`hash_file('xxh128', public_path('build/vite-manifest.json'))`) or receive a 409.
 - Do not rely on the framework's built-in health endpoint; the contract is the bare-route `{"status":"ok"}` in `bootstrap/app.php`.
 - When `routes.md` assumes a middleware alias Laravel omits, add it in `bootstrap/app.php`.
 - `LOG_LEVEL` on `stack` must not be raised so high that mandated info-level events are dropped in production.

@@ -156,7 +156,7 @@ describe('ErrorHandling', function (): void {
         // The real Inertia client always sends its asset version; without
         // it the Inertia middleware answers 409 (version change). Mirror
         // the middleware's own computation (`Middleware::version()`).
-        $manifest = public_path('build/manifest.json');
+        $manifest = public_path('build/vite-manifest.json');
         $inertiaVersion = file_exists($manifest) ? (string) hash_file('xxh128', $manifest) : '';
 
         $response = $this->get('/_test/boom-inertia', [

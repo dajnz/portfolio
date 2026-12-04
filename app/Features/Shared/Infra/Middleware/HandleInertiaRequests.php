@@ -33,6 +33,12 @@ use Throwable;
  */
 final class HandleInertiaRequests extends Middleware
 {
+    /**
+     * Must match `build.manifest` in `vite.config.ts` and
+     * `AppServiceProvider::VITE_MANIFEST_FILENAME`.
+     */
+    private const VITE_MANIFEST_PATH = 'build/vite-manifest.json';
+
     public function __construct(
         private readonly AdminMapper $adminMapper,
         private readonly SettingRepositoryInterface $settings,
@@ -44,6 +50,22 @@ final class HandleInertiaRequests extends Middleware
         private readonly PublicationTimeZoneResolver $publicationTimeZone,
         private readonly PublicPageCache $cache,
     ) {
+    }
+
+    /**
+     * The Inertia base middleware hashes `build/manifest.json` directly;
+     * this project names its Vite manifest after the tool that emits it
+     * (ADR-0053), so the default computation has to be mirrored here.
+     */
+    public function version(Request $request): ?string
+    {
+        if (Config::get('app.asset_url')) {
+            return hash('xxh128', (string) Config::get('app.asset_url'));
+        }
+
+        $manifest = App::publicPath(self::VITE_MANIFEST_PATH);
+
+        return is_file($manifest) ? (string) hash_file('xxh128', $manifest) : null;
     }
 
     public function share(Request $request): array

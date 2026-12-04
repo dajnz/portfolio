@@ -62,6 +62,7 @@ Source code and the OpenAPI specs (`docs/openapi/`) reference these as
 | [0050](0050-lightbox-caption-zoom-and-admin-image-preview.md) | Lightbox caption density, actual-size viewing and admin screenshot preview |
 | [0051](0051-rustfs-image-pinning-and-asset-proxy-headers.md) | RustFS image pinning & asset-proxy forwarding headers |
 | [0052](0052-initial-tls-certificate-in-deploy.md) | Initial TLS certificate issuance in the deploy playbook |
+| [0053](0053-ssr-page-css-in-head.md) | SSR page CSS delivery — component stylesheets in the document head |
 
 ## Format
 

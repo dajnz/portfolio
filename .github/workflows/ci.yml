@@ -204,6 +204,9 @@ jobs:
           DB_USERNAME=test
           DB_PASSWORD=test
           APP_URL=http://127.0.0.1:8000
+          # .env.example targets the compose `dev` service; CI runs the SSR
+          # server on the runner itself.
+          INERTIA_SSR_URL=http://127.0.0.1:3000
           CACHE_STORE=array
           SESSION_DRIVER=file
           QUEUE_CONNECTION=sync
@@ -304,6 +307,9 @@ jobs:
           DB_USERNAME=test
           DB_PASSWORD=test
           APP_URL=http://127.0.0.1:8000
+          # .env.example targets the compose `dev` service; CI runs the SSR
+          # server on the runner itself.
+          INERTIA_SSR_URL=http://127.0.0.1:3000
           CACHE_STORE=array
           SESSION_DRIVER=file
           QUEUE_CONNECTION=sync

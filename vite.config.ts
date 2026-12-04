@@ -116,6 +116,11 @@ export default defineConfig(({ isSsrBuild }) => ({
         },
     },
     build: {
+        // The client build manifest is read by the backend at request time
+        // (PageStylesheets) and by the per-page budget plugin; name it after
+        // the tool that emits it so it cannot be confused with the deploy
+        // image-tag manifest (`devops/deploy/manifest.yml`).
+        manifest: isSsrBuild ? false : 'vite-manifest.json',
         // The SSR build writes into `bootstrap/ssr` (laravel-vite-plugin
         // `ssrOutputDirectory`), which contains the committed `.gitignore`;
         // vite's default `emptyOutDir` would wipe it on every build.

@@ -274,7 +274,9 @@ test-frontend:
 # The e2e suite runs against a DEDICATED database (`portfolio_e2e`) and an isolated Redis DB (1),
 # served by `php artisan serve` on 127.0.0.1:8001 inside the dev container
 # (same pattern as CI, devops.md:1097) — the dev database and the nginx stack are never touched.
-# `E2ETestSeeder` still truncates + reseeds on every run (via global-setup), but only the e2e DB.
+# The Inertia SSR server runs alongside it (CI starts it too) so the suite covers the SSR
+# rendering path instead of the client-side fallback. `E2ETestSeeder` still truncates + reseeds
+# on every run (via global-setup), but only the e2e DB.
 test-e2e:
 	@set -e; \
 	DB_USER="$$(sed -n 's/^DB_USERNAME=//p' .env)"; \
@@ -284,11 +286,13 @@ test-e2e:
 		$(DC) exec -T db createdb -U "$$DB_USER" portfolio_e2e; \
 	fi; \
 	$(DE) env DB_DATABASE=portfolio_e2e REDIS_DB=1 php artisan migrate --force; \
-	$(DE) sh -c 'pkill -f "[p]hp -S .*8001" 2>/dev/null; pkill -f "[p]hp artisan serve.*8001" 2>/dev/null; true'; \
-	$(DE) sh -c 'rm -f /tmp/e2e-serve.log'; \
+	$(DE) pnpm run ssr:build; \
+	$(DE) sh -c 'pkill -f "[p]hp -S .*8001" 2>/dev/null; pkill -f "[p]hp artisan serve.*8001" 2>/dev/null; pkill -f "[b]ootstrap/ssr/ssr.js" 2>/dev/null; true'; \
+	$(DE) sh -c 'rm -f /tmp/e2e-serve.log /tmp/e2e-ssr.log'; \
 	$(DC) exec -u $(HOST_UID) -d dev sh -c 'env DB_DATABASE=portfolio_e2e REDIS_DB=1 php artisan serve --no-reload --host=0.0.0.0 --port=8001 >/tmp/e2e-serve.log 2>&1'; \
-	trap '$(DE) sh -c "pkill -f \"[p]hp artisan serve.*8001\"; pkill -f \"[p]hp -S .*8001\"; true"' EXIT; \
-	$(DE) sh -c 'pnpm exec wait-on -t 30000 http://127.0.0.1:8001/up || (echo "e2e server failed:"; cat /tmp/e2e-serve.log; exit 1)'; \
+	$(DC) exec -u $(HOST_UID) -d dev sh -c 'env DB_DATABASE=portfolio_e2e REDIS_DB=1 php artisan inertia:start-ssr >/tmp/e2e-ssr.log 2>&1'; \
+	trap '$(DE) sh -c "php artisan inertia:stop-ssr --graceful >/dev/null 2>&1; pkill -f \"[b]ootstrap/ssr/ssr.js\"; pkill -f \"[i]nertia:start-ssr\"; pkill -f \"[p]hp artisan serve.*8001\"; pkill -f \"[p]hp -S .*8001\"; true"' EXIT; \
+	$(DE) sh -c 'pnpm exec wait-on -t 30000 http://127.0.0.1:8001/up tcp:127.0.0.1:3000 || (echo "e2e servers failed:"; cat /tmp/e2e-serve.log; cat /tmp/e2e-ssr.log; exit 1)'; \
 	$(DE) env DB_DATABASE=portfolio_e2e REDIS_DB=1 PLAYWRIGHT_BASE_URL=http://127.0.0.1:8001 pnpm exec playwright test
 
 # The Lighthouse budget + Core Web Vitals spot check

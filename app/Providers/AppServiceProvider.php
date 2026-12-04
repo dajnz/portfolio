@@ -157,6 +157,7 @@ use App\Features\Shared\Domain\RepositoryInterfaces\ProjectReadRepositoryInterfa
 use App\Features\Shared\Domain\RepositoryInterfaces\PublishedArticleReadRepositoryInterface;
 use App\Features\Shared\Domain\RepositoryInterfaces\SettingsReadRepositoryInterface;
 use App\Features\Shared\Domain\RepositoryInterfaces\TechSkillReadRepositoryInterface;
+use App\Features\Shared\Infra\Assets\PageStylesheets;
 use App\Features\Shared\Infra\Logging\LaravelLogger;
 use App\Features\Shared\Infra\Repositories\EloquentAboutInfoReadRepository;
 use App\Features\Shared\Infra\Repositories\EloquentContactReadRepository;
@@ -210,6 +211,13 @@ use Illuminate\Support\Facades\Config;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Vite's build manifest — must match `build.manifest` in
+     * `vite.config.ts`. Named after the tool so it is not confused with
+     * the deploy image-tag manifest (`devops/deploy/manifest.yml`).
+     */
+    private const VITE_MANIFEST_FILENAME = 'vite-manifest.json';
+
     public function register(): void
     {
         $this->app->bind(
@@ -893,10 +901,23 @@ class AppServiceProvider extends ServiceProvider
                 basePath: $app->basePath(),
             ),
         );
+
+        // Page component CSS is not part of the entry's static import
+        // graph, so the root layout resolves it from the build manifest
+        // to link it in the document head (ADR-0053).
+        $this->app->bind(
+            PageStylesheets::class,
+            fn ($app): PageStylesheets => new PageStylesheets(
+                manifestPath: $app->publicPath('build/'.self::VITE_MANIFEST_FILENAME),
+                servedByDevServer: (bool) Vite::isRunningHot(),
+            ),
+        );
     }
 
     public function boot(): void
     {
+        Vite::useManifestFilename(self::VITE_MANIFEST_FILENAME);
+
         // Fonts load lazily from the inlined @font-face styles
         // (`@fonts` — font-display: swap), only when a face is actually
         // rendered. The framework's per-face `<link rel=preload>`s are

@@ -1,0 +1,45 @@
+{
+    "resources/js/Features/Portfolio/Public/Pages/LandingPage.vue": {
+        "file": "assets/LandingPage-test.js",
+        "src": "resources/js/Features/Portfolio/Public/Pages/LandingPage.vue",
+        "isDynamicEntry": true,
+        "imports": ["_PublicPageLayout-test.js", "_createInertiaApp-test.js", "_vue-vendor-test.js"],
+        "css": ["assets/LandingPage-test.css"]
+    },
+    "_PublicPageLayout-test.js": {
+        "file": "assets/PublicPageLayout-test.js",
+        "css": ["assets/PublicPageLayout-test.css"],
+        "imports": ["_ThemeSwitch-test.js"]
+    },
+    "_ThemeSwitch-test.js": {
+        "file": "assets/ThemeSwitch-test.js",
+        "css": ["assets/ThemeSwitch-test.css"]
+    },
+    "_createInertiaApp-test.js": {
+        "file": "assets/createInertiaApp-test.js",
+        "css": ["assets/createInertiaApp-test.css"]
+    },
+    "_vue-vendor-test.js": {
+        "file": "assets/vue-vendor-test.js"
+    },
+    "resources/js/app.ts": {
+        "file": "assets/app-test.js",
+        "src": "resources/js/app.ts",
+        "isEntry": true,
+        "imports": ["_createInertiaApp-test.js"],
+        "css": ["assets/app-test.css"]
+    },
+    "resources/js/Features/Blog/Public/Pages/BlogIndexPage.vue": {
+        "file": "assets/BlogIndexPage-test.js",
+        "src": "resources/js/Features/Blog/Public/Pages/BlogIndexPage.vue",
+        "isDynamicEntry": true,
+        "imports": ["_PublicPageLayout-test.js"],
+        "css": ["assets/BlogIndexPage-test.css"]
+    },
+    "resources/js/Features/Backup/Admin/Pages/BackupListPage/BackupListPage.vue": {
+        "file": "assets/BackupListPage-test.js",
+        "src": "resources/js/Features/Backup/Admin/Pages/BackupListPage/BackupListPage.vue",
+        "isDynamicEntry": true,
+        "css": ["assets/BackupListPage-test.css"]
+    }
+}
