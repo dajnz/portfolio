@@ -12,7 +12,6 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
-use Symfony\Component\Mime\Address;
 
 describe('SettingsMailConfigProvider', function (): void {
     it('registers the api transport and switches the default mailer when an endpoint is configured', function (): void {
@@ -88,8 +87,9 @@ describe('SettingsMailConfigProvider', function (): void {
 
             return $request->url() === 'https://api.example.com/v1/mail'
                 && $request->hasHeader('Authorization', 'Bearer super-secret-token')
-                && $payload['from'] === (new Address(config('mail.from.address'), (string) config('mail.from.name')))->toString()
-                && $payload['to'] === ['admin@example.com']
+                && $payload['from_email'] === config('mail.from.address')
+                && $payload['from_name'] === (string) config('mail.from.name')
+                && $payload['to'] === 'admin@example.com'
                 && $payload['subject'] === 'Test subject'
                 && $payload['html'] === '<p>Hello</p>';
         });

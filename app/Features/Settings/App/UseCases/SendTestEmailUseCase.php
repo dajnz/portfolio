@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Features\Settings\App\UseCases;
 
 use App\Features\Settings\App\Contracts\TestEmailSenderInterface;
+use App\Features\Settings\App\DTOs\SendTestEmailResult;
 use App\Features\Settings\App\Enums\SendTestEmailStatus;
 use App\Features\Settings\Domain\Enums\SettingName;
 use App\Features\Settings\Domain\RepositoryInterfaces\SettingRepositoryInterface;
 use App\Features\Shared\App\Contracts\EncrypterInterface;
+use App\Features\Shared\App\Contracts\LoggerInterface;
 use Throwable;
 
 /**
@@ -17,7 +19,8 @@ use Throwable;
  * in the connection probe) and sends a real email through the mail API.
  *
  * Missing endpoint, token or from address means the settings are incomplete —
- * the send is not attempted.
+ * the send is not attempted. A transport failure is logged and reported with
+ * the provider's failure reason when one is available.
  */
 final class SendTestEmailUseCase
 {
@@ -25,20 +28,21 @@ final class SendTestEmailUseCase
         private readonly SettingRepositoryInterface $repository,
         private readonly TestEmailSenderInterface $sender,
         private readonly EncrypterInterface $encrypter,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
     /**
      * @param array<string, mixed> $settings
      */
-    public function send(string $recipient, array $settings): SendTestEmailStatus
+    public function send(string $recipient, array $settings): SendTestEmailResult
     {
         $endpoint = $this->resolveString($settings, SettingName::MailApiEndpoint);
         $token = $this->resolveToken($settings);
         $fromAddress = $this->resolveString($settings, SettingName::MailFromAddress);
 
         if ($endpoint === '' || $token === '' || $fromAddress === '') {
-            return SendTestEmailStatus::NotConfigured;
+            return new SendTestEmailResult(SendTestEmailStatus::NotConfigured);
         }
 
         try {
@@ -49,11 +53,25 @@ final class SendTestEmailUseCase
                 $this->resolveString($settings, SettingName::MailFromName),
                 $recipient,
             );
-        } catch (Throwable) {
-            return SendTestEmailStatus::Failed;
+        } catch (Throwable $exception) {
+            $this->logger->warning('Mail API test email failed', [
+                'reason' => $exception->getMessage(),
+            ]);
+
+            return new SendTestEmailResult(
+                SendTestEmailStatus::Failed,
+                $this->failureMessage($exception),
+            );
         }
 
-        return SendTestEmailStatus::Ok;
+        return new SendTestEmailResult(SendTestEmailStatus::Ok);
+    }
+
+    private function failureMessage(Throwable $exception): ?string
+    {
+        $message = trim($exception->getMessage());
+
+        return $message === '' ? null : mb_substr($message, 0, 300);
     }
 
     /**

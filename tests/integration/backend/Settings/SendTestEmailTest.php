@@ -6,7 +6,6 @@ namespace Tests\Integration\Backend\Settings;
 
 use App\Features\Settings\App\UseCases\UpdateSettingsUseCase;
 use Illuminate\Support\Facades\Http;
-use Symfony\Component\Mime\Address;
 use Tests\Support\Traits\InteractsWithAdmin;
 
 uses(InteractsWithAdmin::class);
@@ -38,8 +37,9 @@ describe('SendTestEmail', function (): void {
 
             return $request->url() === 'https://api.example.com/v1/mail'
                 && $request->hasHeader('Authorization', 'Bearer form-token')
-                && $payload['to'] === ['target@example.com']
-                && $payload['from'] === (new Address('noreply@example.com', 'Portfolio'))->toString()
+                && $payload['from_email'] === 'noreply@example.com'
+                && $payload['from_name'] === 'Portfolio'
+                && $payload['to'] === 'target@example.com'
                 && $payload['subject'] === 'Test email from your portfolio'
                 && str_contains((string) $payload['html'], 'This is a test email');
         });
@@ -98,6 +98,30 @@ describe('SendTestEmail', function (): void {
             ],
         ])->assertOk()
             ->assertJson(['data' => ['ok' => false, 'status' => 'failed']]);
+    });
+
+    it('reports the provider failure reason when the mail API rejects the message', function (): void {
+        Http::fake([
+            'https://api.notisend.ru/v1/email/messages' => Http::response([
+                'errors' => [['code' => 400, 'detail' => 'from_email is empty']],
+            ], 400),
+        ]);
+
+        $this->postJson('/admin/settings/send-test-email', [
+            'email' => 'target@example.com',
+            'settings' => [
+                'mail_api_endpoint' => 'https://api.notisend.ru/v1/email/messages',
+                'mail_api_token' => 'form-token',
+                'mail_from_address' => 'noreply@example.com',
+            ],
+        ])->assertOk()
+            ->assertJson([
+                'data' => [
+                    'ok' => false,
+                    'status' => 'failed',
+                    'message' => 'Mail API rejected the message: from_email is empty',
+                ],
+            ]);
     });
 
     it('rejects an invalid target email', function (): void {

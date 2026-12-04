@@ -65,14 +65,20 @@ final class SettingsController
 
     public function sendTestEmail(SendTestEmailRequest $request): JsonResponse
     {
-        $status = $this->sendTestEmailCase->send(
+        $result = $this->sendTestEmailCase->send(
             (string) $request->input('email'),
             (array) $request->input('settings', []),
         );
 
-        return ResponseFacade::json(['data' => [
-            'ok' => $status === SendTestEmailStatus::Ok,
-            'status' => $status->value,
-        ]]);
+        $data = [
+            'ok' => $result->status === SendTestEmailStatus::Ok,
+            'status' => $result->status->value,
+        ];
+
+        if ($result->message !== null) {
+            $data['message'] = $result->message;
+        }
+
+        return ResponseFacade::json(['data' => $data]);
     }
 }

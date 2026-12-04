@@ -6,7 +6,7 @@ import { type Ref, ref } from 'vue';
 import type { SettingsPayload } from './types';
 
 interface SendTestEmailResponse {
-    data: { ok: boolean; status: 'ok' | 'not_configured' | 'failed' };
+    data: { ok: boolean; status: 'ok' | 'not_configured' | 'failed'; message?: string };
 }
 
 export interface UseSendTestEmailApi {
@@ -47,13 +47,19 @@ export function useSendTestEmail(mailPayload: () => SettingsPayload): UseSendTes
 
             if (response.data.ok) {
                 toast.show(t('admin.settings.test_email_sent'));
+            } else if (response.data.status === 'not_configured') {
+                toast.show(t('admin.settings.test_email_not_configured'), { variant: 'error' });
             } else {
-                const errorKey =
-                    response.data.status === 'not_configured'
-                        ? 'admin.settings.test_email_not_configured'
-                        : 'admin.settings.test_email_failed';
+                const detail = response.data.message;
 
-                toast.show(t(errorKey), { variant: 'error' });
+                if (detail !== undefined && detail !== '') {
+                    toast.show(
+                        t('admin.settings.test_email_failed_with_reason', { reason: detail }),
+                        { variant: 'error' },
+                    );
+                } else {
+                    toast.show(t('admin.settings.test_email_failed'), { variant: 'error' });
+                }
             }
         } catch {
             toast.show(t('admin.settings.test_email_failed'), { variant: 'error' });
