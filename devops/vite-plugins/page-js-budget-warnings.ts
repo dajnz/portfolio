@@ -109,17 +109,20 @@ export function pageJsBudgetWarnings(): Plugin {
             }
 
             const assetsDir = join(config.build.outDir, config.build.assetsDir);
+            const manifestName = typeof config.build.manifest === 'string'
+                ? config.build.manifest
+                : 'manifest.json';
 
             let files: string[];
             let manifest: Record<string, { file?: string }>;
             try {
                 files = readdirSync(assetsDir);
                 manifest = JSON.parse(
-                    readFileSync(join(config.build.outDir, 'manifest.json'), 'utf8'),
+                    readFileSync(join(config.build.outDir, manifestName), 'utf8'),
                 );
             } catch {
                 config.logger.warn(
-                    '[page-js-budget] build output or manifest.json is unavailable — skipping budget check',
+                    `[page-js-budget] build output or ${manifestName} is unavailable — skipping budget check`,
                 );
 
                 return;

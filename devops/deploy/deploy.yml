@@ -661,7 +661,7 @@
           }}
       changed_when: false
 
-    # The PHP image needs public/build/manifest.json at runtime and nginx
+    # The PHP image needs public/build/vite-manifest.json at runtime and nginx
     # serves the hashed files, so the client build runs once into the release
     # directory before either image is built. It also covers an env-only
     # rebuild of the PHP image, where the release clone has no build output.

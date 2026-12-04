@@ -210,6 +210,13 @@ use Illuminate\Support\Facades\Config;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Vite's build manifest — must match `build.manifest` in
+     * `vite.config.ts`. Named after the tool so it is not confused with
+     * the deploy image-tag manifest (`devops/deploy/manifest.yml`).
+     */
+    private const VITE_MANIFEST_FILENAME = 'vite-manifest.json';
+
     public function register(): void
     {
         $this->app->bind(
@@ -897,6 +904,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Vite::useManifestFilename(self::VITE_MANIFEST_FILENAME);
+
         // Fonts load lazily from the inlined @font-face styles
         // (`@fonts` — font-display: swap), only when a face is actually
         // rendered. The framework's per-face `<link rel=preload>`s are
