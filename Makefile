@@ -1,4 +1,4 @@
-.PHONY: setup up down up-localhost down-localhost restart restart-localhost health build install lefthook migrate seed seed-fresh build-frontend dev-frontend pictures custom-icons custom-icons-color lang-export open-dev open-db open-redis admin-create admin-reset-password switch-prod switch-dev cache-clear db-for-testing test test-unit test-int test-backend test-frontend test-e2e lighthouse coverage coverage-backend coverage-frontend lint lint\:css spectral commitlint format typecheck quick-check deploy-init deploy-test-init deploy deploy-test rustfs-buckets rollback rollback-test maintenance maintenance-test
+.PHONY: setup up down up-localhost down-localhost restart restart-localhost health build install lefthook migrate seed seed-fresh build-frontend dev-frontend pictures custom-icons custom-icons-color lang-export open-dev open-db open-redis admin-create admin-reset-password switch-prod switch-dev cache-clear db-for-testing test test-unit test-int test-backend test-frontend test-e2e lighthouse coverage coverage-backend coverage-frontend lint lint\:css spectral commitlint format typecheck quick-check deploy-init deploy-test-init deploy deploy-test rustfs-buckets rollback rollback-test storage-maintenance storage-maintenance-test
 
 DC = docker compose
 DE = $(DC) exec dev
@@ -440,11 +440,11 @@ rollback-test:
 	ansible-playbook $(BECOME_FLAGS) -i devops/deploy/hosts.yml devops/deploy/rollback.yml -e "service=$(or $(SERVICE),all) deploy_target=vm_test"
 
 # Reclaim disposable disk state on the production host (no deploy)
-maintenance:
+storage-maintenance:
 	@$(ENSURE_SSH_KEY) devops/deploy/host_vars/portfolio_prod.yml
 	ansible-playbook $(BECOME_FLAGS) -i devops/deploy/hosts.yml devops/deploy/maintenance.yml -e "deploy_target=production"
 
 # Reclaim disposable disk state on the vm-test host (no deploy)
-maintenance-test:
+storage-maintenance-test:
 	@$(ENSURE_SSH_KEY) devops/deploy/host_vars/portfolio_vm.yml
 	ansible-playbook $(BECOME_FLAGS) -i devops/deploy/hosts.yml devops/deploy/maintenance.yml -e "deploy_target=vm_test"
