@@ -3,7 +3,8 @@
 // `resources/images/` into `public/images/` (SVGs via SVGO, rasters via
 // sharp re-encode) and generates the section favicons from
 // `logo-favicon.svg`: `favicon-{public,admin}.svg` (optimized copy) +
-// `favicon-{public,admin}-{32,180}.png` (rasterized). Deterministic and
+// `favicon-{public,admin}-{32,180}.png` (rasterized), plus the root
+// `public/favicon.ico` fallback for non-HTML responses. Deterministic and
 // idempotent — files are always rewritten; assets living only in
 // `public/images/` (e.g. `og-default.png`) are never touched.
 import { mkdir, readFile, readdir, writeFile, copyFile } from 'node:fs/promises';
@@ -16,6 +17,10 @@ const DEST_DIR = 'public/images';
 const FAVICON_SOURCE = 'logo-favicon.svg';
 const FAVICON_SECTIONS = ['public', 'admin'];
 const FAVICON_PNG_SIZES = [32, 180];
+const FAVICON_ICO_PATH = 'public/favicon.ico';
+const FAVICON_ICO_SIZES = [16, 32, 48];
+const ICO_HEADER_SIZE = 6;
+const ICO_ENTRY_SIZE = 16;
 const RASTER_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif']);
 
 async function readText(path) {
@@ -43,6 +48,34 @@ async function optimizeRaster(sourcePath, targetPath) {
     }
 }
 
+async function buildFaviconIco(faviconSvg) {
+    const images = await Promise.all(
+        FAVICON_ICO_SIZES.map(async (size) => ({
+            size,
+            png: await sharp(Buffer.from(faviconSvg)).resize(size, size).png().toBuffer(),
+        })),
+    );
+
+    const header = Buffer.alloc(ICO_HEADER_SIZE);
+    header.writeUInt16LE(0, 0);
+    header.writeUInt16LE(1, 2);
+    header.writeUInt16LE(images.length, 4);
+
+    let offset = ICO_HEADER_SIZE + images.length * ICO_ENTRY_SIZE;
+    const entries = images.map(({ size, png }) => {
+        const entry = Buffer.alloc(ICO_ENTRY_SIZE);
+        entry.writeUInt8(size, 0);
+        entry.writeUInt8(size, 1);
+        entry.writeUInt16LE(1, 4);
+        entry.writeUInt16LE(32, 6);
+        entry.writeUInt32LE(png.length, 8);
+        entry.writeUInt32LE(offset, 12);
+        offset += png.length;
+        return entry;
+    });
+
+    return Buffer.concat([header, ...entries, ...images.map(({ png }) => png)]);
+}
 
 async function main() {
     await mkdir(DEST_DIR, { recursive: true });
@@ -76,9 +109,12 @@ async function main() {
         }
     }
 
+    await writeFile(FAVICON_ICO_PATH, await buildFaviconIco(faviconSvg));
+
     console.log(
         `Prepared ${sources.length} assets + ${FAVICON_SECTIONS.length} favicon sets ` +
-            `(${FAVICON_SECTIONS.join(', ')}, sizes ${FAVICON_PNG_SIZES.join('/')}px) in ${DEST_DIR}/`,
+            `(${FAVICON_SECTIONS.join(', ')}, sizes ${FAVICON_PNG_SIZES.join('/')}px) ` +
+            `in ${DEST_DIR}/ and ${FAVICON_ICO_PATH}`,
     );
 }
 

@@ -12,7 +12,7 @@ The public site needs branded, self-hosted image assets (logo, section favicons,
 ## Decision
 
 - `public/images/og-default.png` (1200×630) is a committed asset and the default OG image.
-- Asset preparation runs via `make pictures` → `devops/assets/prepare-images.mjs` (node; `svgo` + `sharp` devDependencies). It optimizes every `resources/images/*` into `public/images/` (SVG via SVGO, rasters via sharp re-encode) and generates the section favicons from `logo-favicon.svg`: `favicon-{public,admin}.svg` plus `favicon-{public,admin}-{32,180}.png`.
+- Asset preparation runs via `make pictures` → `devops/assets/prepare-images.mjs` (node; `svgo` + `sharp` devDependencies). It optimizes every `resources/images/*` into `public/images/` (SVG via SVGO, rasters via sharp re-encode) and generates the section favicons from `logo-favicon.svg`: `favicon-{public,admin}.svg` plus `favicon-{public,admin}-{32,180}.png`, and the root `public/favicon.ico` (16/32/48 px) fallback used by non-HTML responses such as the resume PDF (`/cv`).
 - The pipeline is deterministic and idempotent; files that live only in `public/images/` (e.g. `og-default.png`) are left untouched. Generated assets are committed (repo convention, like generated TS types).
 - The Blade layout selects the favicon by path prefix (`admin` → `favicon-admin`, otherwise public).
 - Header logo links render `logo-full-{dark|light}.svg` (alt = the logo text / admin section title); the login card renders `logo-iconic-{dark|light}.svg` (default when no `logo_url`, h-16). Variants resolve through the reactive themeStore hydrated from the shared `theme` prop, so SSR renders the correct variant and ThemeSwitch swaps it client-side.
