@@ -13,6 +13,14 @@
     $period = fn (array $item): string => substr((string) $item['started_at'], 0, 4)
         .' – '
         .($item['ended_at'] === null ? __('resume.present') : substr((string) $item['ended_at'], 0, 4));
+    $companyLabel = function (array $item): string {
+        $parts = array_filter(
+            [$item['company_name'], $item['company_country']],
+            fn (?string $value): bool => $value !== null && trim($value) !== '',
+        );
+
+        return implode(', ', $parts);
+    };
     $showContactsHeading = $data['options']['contacts_show_heading'] ?? true;
     $showExperienceSkills = $data['options']['experience_show_skills'] ?? true;
 @endphp
@@ -51,7 +59,7 @@
         .skill-group-name { font-weight: bold; color: #374151; }
         .skill { margin: 0 0 2px; }
         .skill .level { color: #6b7280; font-size: 9.5pt; }
-        .experience-item { margin-bottom: 14px; page-break-inside: avoid; }
+        .experience-item { margin-bottom: 14px; }
         .experience-item h3 { font-size: 11.5pt; margin: 0 0 2px; color: #111827; }
         .company { color: #4b5563; margin: 0 0 4px; }
         .period { color: #6b7280; font-size: 9.5pt; }
@@ -60,6 +68,8 @@
         .tech-tags { color: #6b7280; font-size: 9.5pt; margin: 2px 0 0; }
         table.contacts { width: 100%; border-collapse: collapse; }
         table.contacts td { width: 50%; vertical-align: top; padding: 0 10px 0 0; }
+        table.contacts.contacts-three-columns td { width: 33.333%; }
+        table.contacts.contacts-three-columns .contact { font-size: 8pt; }
         .contact { margin: 0 0 4px; }
         .contact .label { font-weight: bold; color: #374151; }
         .contact .value { color: #4b5563; }
@@ -84,10 +94,11 @@
         @elseif ($section === 'experience' && $data['experience'] !== [])
             <h2>{{ __('resume.section_experience') }}</h2>
             @foreach ($data['experience'] as $item)
+                @php $company = $companyLabel($item); @endphp
                 <div class="experience-item">
                     <h3>{{ $item['position'] }}</h3>
-                    @if ($item['company_name'] !== null)
-                        <p class="company">{{ $item['company_name'] }}@if ($item['company_country'] !== null), {{ $item['company_country'] }}@endif <span class="period">· {{ $period($item) }}</span></p>
+                    @if ($company !== '')
+                        <p class="company">{{ $company }} <span class="period">· {{ $period($item) }}</span></p>
                     @else
                         <p class="period">{{ $period($item) }}</p>
                     @endif

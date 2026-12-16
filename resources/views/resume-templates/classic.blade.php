@@ -10,6 +10,14 @@
     $period = fn (array $item): string => substr((string) $item['started_at'], 0, 4)
         .' – '
         .($item['ended_at'] === null ? __('resume.present') : substr((string) $item['ended_at'], 0, 4));
+    $companyLabel = function (array $item): string {
+        $parts = array_filter(
+            [$item['company_name'], $item['company_country']],
+            fn (?string $value): bool => $value !== null && trim($value) !== '',
+        );
+
+        return implode(', ', $parts);
+    };
     // Classic is a fixed two-column layout (skills/contacts sidebar,
     // about/experience main) — the layout order is honored within each
     // column: the visible column sections render in their relative order.
@@ -62,10 +70,12 @@
         .skill-group-name { font-weight: bold; }
         table.contacts { width: 100%; border-collapse: collapse; }
         table.contacts td { width: 50%; vertical-align: top; padding: 0 6px 0 0; }
+        table.contacts.contacts-three-columns td { width: 33.333%; }
+        table.contacts.contacts-three-columns .contact { font-size: 7pt; }
         .contact { margin: 0 0 3px; }
         .contact .label { font-weight: bold; }
         .contact .value { color: #4b5563; }
-        .experience-item { margin-bottom: 9px; page-break-inside: avoid; }
+        .experience-item { margin-bottom: 9px; }
         .experience-item h3 { font-size: 10pt; margin: 0 0 1px; color: #111827; }
         .company { margin: 0; color: #374151; }
         .period { color: #6b7280; font-size: 8.5pt; }
@@ -105,11 +115,12 @@
                 @elseif ($section === 'experience')
                     <h2 class="{{ $loop->first ? 'first' : '' }}">{{ __('resume.section_experience') }}</h2>
                     @foreach ($data['experience'] as $item)
+                        @php $company = $companyLabel($item); @endphp
                         <div class="experience-item">
                             <h3>{{ $item['position'] }}</h3>
                             <p class="company">
-                                @if ($item['company_name'] !== null)
-                                    {{ $item['company_name'] }}@if ($item['company_country'] !== null), {{ $item['company_country'] }}@endif ·
+                                @if ($company !== '')
+                                    {{ $company }} ·
                                 @endif
                                 <span class="period">{{ $period($item) }}</span>
                             </p>
