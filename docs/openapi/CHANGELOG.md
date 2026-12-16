@@ -12,6 +12,12 @@ runtime support.
 
 ### Added
 
+- **Resume three-column contacts layout (v1.0.45 inertia):** `ResumeLayout.contacts_layout`
+  gained the `three_columns` value — a three-column contacts table with a
+  reduced font size so three items fit on one line in the PDF. The classic
+  template only supports `per_line` (normalized and disabled in the admin).
+  `info.version` bumped to `1.0.45` in `inertia.yaml`.
+
 - **Mail token configured indicator (v1.0.44 inertia):** `SettingsPageProps`
   gained `mail_api_token_configured` (boolean) — whether a mail API token is
   stored. The token itself stays masked to an empty string, so the admin Mail
