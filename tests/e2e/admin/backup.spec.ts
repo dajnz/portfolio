@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import { copyFileSync } from 'node:fs';
 
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures/test';
 
 import { expectToast } from '../fixtures/admin';
 import { ADMIN_PASSWORD, loginAsAdmin } from '../fixtures/seed';

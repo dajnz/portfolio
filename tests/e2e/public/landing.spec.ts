@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures/test';
 
 import { expectPublicPageAxeClean } from '../fixtures/audit';
 import { demoAbout, demoProjects, demoSkills } from '../fixtures/content';

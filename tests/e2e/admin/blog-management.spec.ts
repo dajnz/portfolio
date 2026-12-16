@@ -1,4 +1,6 @@
-import { type Dialog, expect, test } from '@playwright/test';
+import type { Dialog } from '@playwright/test';
+
+import { expect, test } from '../fixtures/test';
 
 import { expectToast, rowIdByText, rowLocator, setCheckbox, typeMarkdown, unique } from '../fixtures/admin';
 import { demoArticles } from '../fixtures/content';
