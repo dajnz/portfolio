@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Backend\Backup;
 
+use App\Features\Backup\App\UseCases\CreateBackupUseCase;
 use App\Features\Backup\App\UseCases\GenerateEncryptionKeyUseCase;
 use App\Features\Backup\Infra\Jobs\CreateBackupJob;
 use App\Features\Backup\Infra\Jobs\RestoreBackupJob;
 use App\Features\Backup\Infra\Models\BackupEncryptionKeyModel;
 use App\Features\Backup\Infra\Models\BackupModel;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\Traits\InteractsWithAdmin;
@@ -58,7 +61,7 @@ describe('BackupController', function (): void {
     });
 
     it('deletes the record and hard-deletes the archive', function (): void {
-        $key = app(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
+        $key = App::make(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
         $backup = BackupModel::factory()->create([
             'filename' => 'backup-2026-08-01-020000-k'.$key->toId().'.zip',
             'path' => 'backup-2026-08-01-020000-k'.$key->toId().'.zip',
@@ -161,7 +164,7 @@ describe('BackupController', function (): void {
             ])
             ->assertJsonPath('data.completed_at', $completed->completed_at->format('c'));
 
-        $failed = BackupModel::factory()->create(['status' => 'failed', 'completed_at' => now()]);
+        $failed = BackupModel::factory()->create(['status' => 'failed', 'completed_at' => Date::now()]);
         Cache::put("backup:error:{$failed->id}", 'boom', 3600);
 
         $this->getJson("/admin/backups/{$failed->id}/status")
@@ -175,8 +178,8 @@ describe('BackupController', function (): void {
     it('imports and restores an uploaded DR archive with a freshly imported disaster key', function (): void {
         Bus::fake([RestoreBackupJob::class]);
 
-        $key = app(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
-        $backup = app(\App\Features\Backup\App\UseCases\CreateBackupUseCase::class)->create();
+        $key = App::make(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
+        $backup = App::make(CreateBackupUseCase::class)->create();
 
         $archiveBytes = Storage::disk('rustfs-backups')->get($backup->toFilename());
         $tempPath = tempnam(sys_get_temp_dir(), 'dr-upload-').'.zip';
@@ -207,8 +210,43 @@ describe('BackupController', function (): void {
 
         expect($importedKey)->not->toBeNull()
             ->and($importedKey->name)->toMatch('/^disaster-key-[0-9a-f]{8}$/')
-            ->and($importedKey->is_active)->toBeFalse()
+            ->and($importedKey->is_active)->toBeTrue()
             ->and($imported->filename)->toContain('-k'.$importedKey->id.'--'.$importedKey->name.'.zip');
+
+        Bus::assertDispatched(RestoreBackupJob::class, fn (RestoreBackupJob $job): bool => $job->backupId === $imported->id);
+    });
+
+    it('keeps a newly imported DR key inactive when another active key exists', function (): void {
+        Bus::fake([RestoreBackupJob::class]);
+
+        $sourceKey = App::make(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
+        $backup = App::make(CreateBackupUseCase::class)->create();
+
+        $archiveBytes = Storage::disk('rustfs-backups')->get($backup->toFilename());
+        $tempPath = tempnam(sys_get_temp_dir(), 'dr-upload-').'.zip';
+        file_put_contents($tempPath, $archiveBytes);
+
+        BackupModel::query()->whereKey($backup->toId())->forceDelete();
+        App::make(GenerateEncryptionKeyUseCase::class)->generate('rotated-key');
+        BackupEncryptionKeyModel::query()->whereKey($sourceKey->toId())->delete();
+
+        try {
+            $this->post('/admin/backups/upload', [
+                'file' => new UploadedFile($tempPath, $backup->toFilename(), 'application/zip', null, true),
+                'key' => $sourceKey->toKeyValue(),
+                'password' => self::ADMIN_PASSWORD,
+            ])->assertRedirect('/admin/backups');
+        } finally {
+            @unlink($tempPath);
+        }
+
+        $imported = BackupModel::query()->latest('id')->first();
+        $importedKey = BackupEncryptionKeyModel::query()->whereKey($imported->encryption_key_id)->first();
+
+        expect($importedKey)->not->toBeNull()
+            ->and($importedKey->name)->toMatch('/^disaster-key-[0-9a-f]{8}$/')
+            ->and($importedKey->is_active)->toBeFalse()
+            ->and(BackupEncryptionKeyModel::query()->where('name', 'rotated-key')->first()->is_active)->toBeTrue();
 
         Bus::assertDispatched(RestoreBackupJob::class, fn (RestoreBackupJob $job): bool => $job->backupId === $imported->id);
     });
@@ -216,8 +254,8 @@ describe('BackupController', function (): void {
     it('reuses the matching stored key when the DR archive key already exists', function (): void {
         Bus::fake([RestoreBackupJob::class]);
 
-        $key = app(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
-        $backup = app(\App\Features\Backup\App\UseCases\CreateBackupUseCase::class)->create();
+        $key = App::make(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
+        $backup = App::make(CreateBackupUseCase::class)->create();
 
         $archiveBytes = Storage::disk('rustfs-backups')->get($backup->toFilename());
         $tempPath = tempnam(sys_get_temp_dir(), 'dr-upload-').'.zip';
@@ -245,8 +283,8 @@ describe('BackupController', function (): void {
     });
 
     it('rejects a DR upload with a mismatched key', function (): void {
-        $key = app(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
-        $backup = app(\App\Features\Backup\App\UseCases\CreateBackupUseCase::class)->create();
+        $key = App::make(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
+        $backup = App::make(CreateBackupUseCase::class)->create();
 
         $archiveBytes = Storage::disk('rustfs-backups')->get($backup->toFilename());
         $tempPath = tempnam(sys_get_temp_dir(), 'dr-upload-').'.zip';

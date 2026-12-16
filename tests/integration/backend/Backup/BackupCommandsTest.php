@@ -4,11 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Backend\Backup;
 
+use App\Features\Backup\App\UseCases\CreateBackupUseCase;
 use App\Features\Backup\App\UseCases\GenerateEncryptionKeyUseCase;
 use App\Features\Backup\Infra\Jobs\CreateBackupJob;
+use App\Features\Backup\Infra\Mail\NotifyAdminOfMissingBackupKeyMail;
 use App\Features\Backup\Infra\Models\BackupEncryptionKeyModel;
 use App\Features\Backup\Infra\Models\BackupModel;
+use App\Features\Settings\Domain\Enums\SettingName;
+use App\Features\Settings\Domain\RepositoryInterfaces\SettingRepositoryInterface;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\Traits\InteractsWithBackupStorage;
 
@@ -21,6 +28,8 @@ beforeEach(function (): void {
 describe('Backup commands', function (): void {
     it('backup:create creates a pending record and dispatches the job', function (): void {
         Bus::fake([CreateBackupJob::class]);
+        Mail::fake();
+        $this->activeEncryptionKey();
 
         $this->artisan('backup:create')
             ->expectsOutputToContain('Backup job dispatched')
@@ -32,11 +41,58 @@ describe('Backup commands', function (): void {
             ->and($record->status)->toBe('pending');
 
         Bus::assertDispatched(CreateBackupJob::class);
+        Mail::assertNothingQueued();
+    });
+
+    it('backup:create skips without an active key and notifies the admin', function (): void {
+        Bus::fake([CreateBackupJob::class]);
+        Mail::fake();
+
+        $this->artisan('backup:create')
+            ->expectsOutputToContain('Skipped: no active backup encryption key.')
+            ->assertExitCode(0);
+
+        expect(BackupModel::query()->count())->toBe(0);
+
+        Bus::assertNotDispatched(CreateBackupJob::class);
+        Mail::assertQueued(
+            NotifyAdminOfMissingBackupKeyMail::class,
+            fn ($mail): bool => $mail->hasTo((string) Config::get('mail.from.address')),
+        );
+    });
+
+    it('sends the missing-key alert to the configured global recipient', function (): void {
+        Bus::fake([CreateBackupJob::class]);
+        Mail::fake();
+        App::make(SettingRepositoryInterface::class)
+            ->saveValue(SettingName::MailRecipientAddress, 'alerts@example.com');
+
+        $this->artisan('backup:create')->assertExitCode(0);
+
+        Mail::assertQueued(
+            NotifyAdminOfMissingBackupKeyMail::class,
+            fn ($mail): bool => $mail->hasTo('alerts@example.com'),
+        );
+    });
+
+    it('backup:create still runs without a key when encryption is disabled', function (): void {
+        Config::set('backup.encryption_enabled', false);
+        Bus::fake([CreateBackupJob::class]);
+        Mail::fake();
+
+        $this->artisan('backup:create')
+            ->expectsOutputToContain('Backup job dispatched')
+            ->assertExitCode(0);
+
+        expect(BackupModel::query()->where('status', 'pending')->exists())->toBeTrue();
+
+        Bus::assertDispatched(CreateBackupJob::class);
+        Mail::assertNothingQueued();
     });
 
     it('backup:restore restores by filename round-trip', function (): void {
-        app(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
-        $backup = app(\App\Features\Backup\App\UseCases\CreateBackupUseCase::class)->create();
+        App::make(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
+        $backup = App::make(CreateBackupUseCase::class)->create();
 
         $this->artisan('backup:restore', ['filename' => $backup->toFilename()])
             ->expectsOutputToContain('restored successfully')
@@ -52,8 +108,8 @@ describe('Backup commands', function (): void {
     });
 
     it('backup:restore DR mode imports and restores a local archive', function (): void {
-        $key = app(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
-        $backup = app(\App\Features\Backup\App\UseCases\CreateBackupUseCase::class)->create();
+        $key = App::make(GenerateEncryptionKeyUseCase::class)->generate('initial-key');
+        $backup = App::make(CreateBackupUseCase::class)->create();
 
         $archiveBytes = Storage::disk('rustfs-backups')->get($backup->toFilename());
         $tempPath = tempnam(sys_get_temp_dir(), 'dr-cli-').'.zip';
@@ -74,8 +130,8 @@ describe('Backup commands', function (): void {
         }
 
         expect(BackupModel::query()->where('filename', 'like', 'backup-import-%')->exists())->toBeTrue()
-            ->and(BackupEncryptionKeyModel::query()->where('is_active', false)->count())->toBe(1)
-            ->and(BackupEncryptionKeyModel::query()->where('is_active', false)->first()->name)
+            ->and(BackupEncryptionKeyModel::query()->where('is_active', true)->count())->toBe(1)
+            ->and(BackupEncryptionKeyModel::query()->where('is_active', true)->first()->name)
                 ->toMatch('/^disaster-key-[0-9a-f]{8}$/');
     });
 

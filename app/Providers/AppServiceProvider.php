@@ -32,6 +32,7 @@ use App\Features\Analytics\Infra\Services\LaravelReportsRebuildScheduler;
 use App\Features\Backup\App\Contracts\AssetPathCollectorInterface;
 use App\Features\Backup\App\Contracts\BackupArchiveInterface;
 use App\Features\Backup\App\Contracts\BackupJobDispatcherInterface;
+use App\Features\Backup\App\Contracts\MissingBackupKeyMailerInterface;
 use App\Features\Backup\App\Contracts\StorageBatchTransferable;
 use App\Features\Backup\App\Contracts\StorageEstimatorInterface;
 use App\Features\Backup\App\Contracts\TableTruncatorInterface;
@@ -46,6 +47,7 @@ use App\Features\Backup\App\UseCases\RestoreBackupUseCase;
 use App\Features\Backup\Domain\RepositoryInterfaces\BackupRepositoryInterface;
 use App\Features\Backup\Domain\RepositoryInterfaces\EncryptionKeyRepositoryInterface;
 use App\Features\Backup\Infra\Archive\ZipBackupArchive;
+use App\Features\Backup\Infra\Mail\LaravelMissingBackupKeyMailer;
 use App\Features\Backup\Infra\Persistence\LaravelTableTruncator;
 use App\Features\Backup\Infra\Repositories\EloquentBackupRepository;
 use App\Features\Backup\Infra\Repositories\EloquentEncryptionKeyRepository;
@@ -613,6 +615,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            MissingBackupKeyMailerInterface::class,
+            LaravelMissingBackupKeyMailer::class,
+        );
+
+        $this->app->bind(
             ResumePdfCacheInterface::class,
             LaravelResumePdfCache::class,
         );
@@ -864,6 +871,7 @@ class AppServiceProvider extends ServiceProvider
                 backups: $app->make(BackupRepositoryInterface::class),
                 keys: $app->make(EncryptionKeyRepositoryInterface::class),
                 dispatcher: $app->make(BackupJobDispatcherInterface::class),
+                missingKeyMailer: $app->make(MissingBackupKeyMailerInterface::class),
                 encryptionEnabled: (bool) Config::get('backup.encryption_enabled', true),
             ),
         );

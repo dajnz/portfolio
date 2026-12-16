@@ -28,8 +28,8 @@ use function is_readable;
  * archive was encrypted with may already exist in
  * `backup_encryption_keys`, e.g. re-importing a backup downloaded from
  * this same instance — reusing it avoids the duplicate row), importing
- * the key only when no match exists (`is_active = false` — it serves
- * this backup only, never future creations; the naming convention lives
+ * the key only when no match exists (inactive when another key is
+ * active, active as the first key otherwise; the naming convention lives
  * on `EncryptionKey::forImport()`), uploads the archive to the `backups`
  * bucket under the `backup-import-...-k{id}--{name}.zip` name and
  * creates the `completed` `backups` record from the manifest. The caller
@@ -63,7 +63,7 @@ final class BackupImporter
         }
 
         $now = new DateTimeImmutable();
-        $key = $this->keys->findByValue($rawKey) ?? $this->keys->create(EncryptionKey::forImport($rawKey, $now));
+        $key = $this->keys->findByValue($rawKey) ?? $this->createKey($rawKey, $now);
 
         $filename = BackupFilename::forImport($now, $key->toId(), $key->toName());
         $this->backupsTransfer->uploadBatch([$path => $filename]);
@@ -82,5 +82,12 @@ final class BackupImporter
             encryptionKeyId: $key->toId(),
             timings: new BackupTimings($now, $now, null),
         ));
+    }
+
+    private function createKey(string $rawKey, DateTimeImmutable $now): EncryptionKey
+    {
+        $isActive = $this->keys->findActive() === null;
+
+        return $this->keys->create(EncryptionKey::forImport($rawKey, $now, $isActive));
     }
 }

@@ -8,8 +8,9 @@ declare(strict_types=1);
 |--------------------------------------------------------------------------
 |
 | Queued mailables sent to the admin: the "new feedback" notification
-| (NotifyAdminOfFeedbackMail) and the analytics report
-| (SendAnalyticsReportMail). The mail body is rendered from the
+| (NotifyAdminOfFeedbackMail), the analytics report
+| (SendAnalyticsReportMail) and the missing backup key alert
+| (NotifyAdminOfMissingBackupKeyMail). The mail body is rendered from the
 | templates `resources/views/mail/*.blade.php`.
 |
 */
@@ -29,6 +30,11 @@ return [
     'analytics_article' => 'Article',
     'analytics_views' => 'Views',
     'analytics_none' => 'No data available.',
+    'backup_key_missing_subject' => 'Scheduled backup skipped — no encryption key',
+    'backup_key_missing_title' => 'Scheduled Backup Skipped',
+    'backup_key_missing_body' => 'The scheduled backup did not run because no active backup encryption key exists. Generate a backup encryption key to resume scheduled backups.',
+    'backup_key_missing_action' => 'Open backups',
+    'backup_key_missing_footer' => 'You are receiving this because the scheduled backup run detected no active encryption key.',
     'test_email_subject' => 'Test email from your portfolio',
     'test_email_title' => 'Test Email',
     'test_email_body' => 'This is a test email sent from the admin Settings page. If you received it, your mail settings work.',
