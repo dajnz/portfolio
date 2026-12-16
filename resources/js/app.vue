@@ -7,7 +7,7 @@ import { useAuthStore } from '@shared-cross/Stores/authStore';
 import { useLocaleStore } from '@shared-cross/Stores/localeStore';
 import { useThemeStore } from '@shared-cross/Stores/themeStore';
 import { type ToastVariant, useToastStore } from '@shared-cross/Stores/toastStore';
-import { onErrorCaptured, onUnmounted, ref } from 'vue';
+import { onErrorCaptured, onMounted, onUnmounted, ref } from 'vue';
 import en from '@/lang/en.json';
 import ru from '@/lang/ru.json';
 
@@ -84,6 +84,10 @@ function showNotification(page: Page): void {
 }
 
 hydrateFromPage(props.page, resolveInitialTheme(props.page));
+
+onMounted(() => {
+    document.documentElement.dataset.hydrated = 'true';
+});
 
 // useAnalytics is registered exactly once at the app level; its cleanup
 // tears down the flush interval and the event listeners when the root

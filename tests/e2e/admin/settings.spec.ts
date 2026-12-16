@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../fixtures/test';
 
 import { expectToast, setCheckbox } from '../fixtures/admin';
 import { demoArticles } from '../fixtures/content';
