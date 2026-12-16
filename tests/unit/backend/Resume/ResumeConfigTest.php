@@ -60,6 +60,35 @@ describe('ResumeConfig', function (): void {
             ->toThrow(InvalidArgumentException::class);
     });
 
+    it('accepts the three-column contacts layout', function () use ($legacyLayout, $config): void {
+        $resumeConfig = $config($legacyLayout(['contacts_layout' => 'three_columns']));
+
+        expect($resumeConfig->toContactsLayout())->toBe('three_columns');
+    });
+
+    it('forces one contact per line for the classic template', function () use ($legacyLayout, $config): void {
+        $resumeConfig = $config($legacyLayout([
+            'template' => 'classic',
+            'contacts_layout' => 'three_columns',
+        ]));
+
+        expect($resumeConfig->toContactsLayout())->toBe('per_line');
+
+        $resumeConfig->updateLayout($legacyLayout([
+            'template' => 'classic',
+            'contacts_layout' => 'two_columns',
+        ]));
+
+        expect($resumeConfig->toContactsLayout())->toBe('per_line');
+
+        $resumeConfig->updateLayout($legacyLayout([
+            'template' => 'modern',
+            'contacts_layout' => 'three_columns',
+        ]));
+
+        expect($resumeConfig->toContactsLayout())->toBe('three_columns');
+    });
+
     it('rejects an unknown contacts layout', function () use ($legacyLayout, $config): void {
         expect(fn () => $config($legacyLayout(['contacts_layout' => 'grid'])))
             ->toThrow(InvalidArgumentException::class);
