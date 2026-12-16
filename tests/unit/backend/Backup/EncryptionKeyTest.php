@@ -74,7 +74,8 @@ describe('EncryptionKey', function (): void {
         expect($key->toName())->toBe($expectedName)
             ->and($key->isActive())->toBeFalse()
             ->and($key->toId())->toBe(0)
-            ->and(strlen($key->toName()))->toBe(21);
+            ->and(strlen($key->toName()))->toBe(21)
+            ->and(EncryptionKey::forImport($rawKey, $createdAt, true)->isActive())->toBeTrue();
 
         // The same raw key always yields the same name — the reuse check
         // relies on the stable mapping, and re-imports of the same key

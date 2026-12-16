@@ -588,7 +588,7 @@ return [
         'from_address_hint' => 'Must be a verified sender in your mail provider.',
         'from_name' => 'From Name',
         'recipient_address' => 'Recipient Address',
-        'recipient_address_hint' => 'Receives feedback notifications and analytics reports.',
+        'recipient_address_hint' => 'Receives feedback notifications, analytics reports and backup key alerts.',
         'test_connection' => 'Test Connection',
         'test_connection_ok' => 'Mail API connection successful.',
         'test_connection_unauthorized' => 'The mail API rejected the token.',

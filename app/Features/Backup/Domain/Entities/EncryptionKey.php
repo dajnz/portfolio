@@ -67,9 +67,9 @@ final class EncryptionKey extends BaseEntity
     }
 
     /**
-     * The DR-imported key: `is_active = false` — it serves this
-     * specific imported backup only, never future creations. The name
-     * is the deterministic
+     * The DR-imported key: inactive by default — it serves the imported
+     * backup only without replacing an existing active key. The importer
+     * activates it when no key is active yet. The name is deterministic
      * `disaster-key-{8-hex sha256 prefix of the raw value}` — the
      * `{name}` part of the archive filename (`--{name}` suffix) then
      * stays stable for the same key across imports, and the short
@@ -78,13 +78,13 @@ final class EncryptionKey extends BaseEntity
      * raw key produce the same name, which the reuse check in
      * `BackupImporter` prevents from colliding.
      */
-    public static function forImport(string $rawKey, DateTimeImmutable $createdAt): self
+    public static function forImport(string $rawKey, DateTimeImmutable $createdAt, bool $isActive = false): self
     {
         return new self(
             id: 0,
             name: sprintf('disaster-key-%s', substr(hash('sha256', $rawKey), 0, 8)),
             keyValue: $rawKey,
-            isActive: false,
+            isActive: $isActive,
             createdAt: $createdAt,
             updatedAt: $createdAt,
         );
