@@ -142,7 +142,7 @@ build-frontend:
 dev-frontend:
 	$(DE) pnpm run dev
 
-# Prepare image assets: optimize/minify resources/images -> public/images + section favicons
+# Prepare image assets: optimize/minify resources/images -> public/images + section favicons + root favicon.ico
 pictures:
 	$(DE) node devops/assets/prepare-images.mjs
 
