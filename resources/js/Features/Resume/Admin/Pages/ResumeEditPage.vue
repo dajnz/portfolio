@@ -21,6 +21,7 @@ import { computed, reactive, ref } from 'vue';
 
 import {
     DEFAULT_RESUME_LAYOUT,
+    type ResumeContactsLayout,
     type ResumeLayout,
     type ResumeSectionKey,
     type ResumeSectionsMap,
@@ -78,6 +79,14 @@ const SECTION_LABELS: Record<ResumeSectionKey, string> = {
     contacts: t('resume.section_contacts'),
 };
 
+function normalizeContactsLayout(value: unknown): ResumeContactsLayout {
+    if (value === 'two_columns' || value === 'three_columns') {
+        return value;
+    }
+
+    return 'per_line';
+}
+
 function buildLayout(layout: ResumeLayout | undefined): ResumeLayout {
     const template =
         layout?.template === 'classic' || layout?.template === 'compact'
@@ -99,7 +108,8 @@ function buildLayout(layout: ResumeLayout | undefined): ResumeLayout {
         sections,
         skills_layout: layout?.skills_layout === 'inline' ? 'inline' : 'per_line',
         contacts_show_heading: layout?.contacts_show_heading ?? true,
-        contacts_layout: layout?.contacts_layout === 'two_columns' ? 'two_columns' : 'per_line',
+        contacts_layout:
+            template === 'classic' ? 'per_line' : normalizeContactsLayout(layout?.contacts_layout),
         experience_show_skills: layout?.experience_show_skills ?? true,
     };
 }
@@ -151,7 +161,13 @@ function setMode(value: string): void {
 }
 
 function setTemplate(value: string | string[]): void {
-    form.layout.template = value === 'classic' || value === 'compact' ? value : 'modern';
+    const template = value === 'classic' || value === 'compact' ? value : 'modern';
+    form.layout.template = template;
+
+    if (template === 'classic') {
+        form.layout.contacts_layout = 'per_line';
+    }
+
     autoSave();
 }
 
@@ -171,7 +187,7 @@ function setContactsShowHeading(value: boolean): void {
 }
 
 function setContactsLayout(value: string | string[]): void {
-    form.layout.contacts_layout = value === 'two_columns' ? 'two_columns' : 'per_line';
+    form.layout.contacts_layout = normalizeContactsLayout(value);
     autoSave();
 }
 
@@ -359,6 +375,62 @@ function cancel(): void {
           :data-testid="`${props.test_id}-auto-block`"
         >
           <div
+            class="rounded-lg bg-slate-50 p-4 text-sm text-slate-600 dark:bg-slate-900/50 dark:text-slate-400"
+            :data-testid="`${props.test_id}-inclusion-summary`"
+          >
+            <p class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+              {{ t('admin.resume.included_in_resume') }}
+            </p>
+            <div class="space-y-1">
+              <p :data-testid="`${props.test_id}-included-skills`">
+                <span class="font-mono font-semibold text-slate-800 dark:text-slate-100">
+                  {{ props.included_skills_count }}
+                </span>
+                {{ t('admin.resume.skills_included') }}
+                <AdminBaseButton
+                  tag="a"
+                  href="/admin/skills"
+                  variant="ghost"
+                  size="sm"
+                  :test_id="`${props.test_id}-manage-skills`"
+                >
+                  {{ t('admin.resume.manage') }}
+                </AdminBaseButton>
+              </p>
+              <p :data-testid="`${props.test_id}-included-experience`">
+                <span class="font-mono font-semibold text-slate-800 dark:text-slate-100">
+                  {{ props.included_experience_count }}
+                </span>
+                {{ t('admin.resume.experience_included') }}
+                <AdminBaseButton
+                  tag="a"
+                  href="/admin/experience"
+                  variant="ghost"
+                  size="sm"
+                  :test_id="`${props.test_id}-manage-experience`"
+                >
+                  {{ t('admin.resume.manage') }}
+                </AdminBaseButton>
+              </p>
+              <p :data-testid="`${props.test_id}-included-contacts`">
+                <span class="font-mono font-semibold text-slate-800 dark:text-slate-100">
+                  {{ props.included_contacts_count }}
+                </span>
+                {{ t('admin.resume.contacts_included') }}
+                <AdminBaseButton
+                  tag="a"
+                  href="/admin/contacts"
+                  variant="ghost"
+                  size="sm"
+                  :test_id="`${props.test_id}-manage-contacts`"
+                >
+                  {{ t('admin.resume.manage') }}
+                </AdminBaseButton>
+              </p>
+            </div>
+          </div>
+
+          <div
             class="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-card dark:border-slate-700 dark:bg-surface-dark-secondary"
             :data-testid="`${props.test_id}-layout-block`"
           >
@@ -389,8 +461,8 @@ function cancel(): void {
           </div>
 
           <div
-            class="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-card dark:border-slate-700 dark:bg-surface-dark-secondary"
-            :data-testid="`${props.test_id}-content-block`"
+            class="rounded-lg border border-slate-200 bg-white p-6 shadow-card dark:border-slate-700 dark:bg-surface-dark-secondary"
+            :data-testid="`${props.test_id}-about-block`"
           >
             <!-- About Me text — explicitly saved. The locale tabs sit below
                  the field they switch. -->
@@ -413,6 +485,45 @@ function cancel(): void {
                 :test_id="`${props.test_id}-locale-tabs`"
               />
             </div>
+          </div>
+
+          <div
+            class="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-card dark:border-slate-700 dark:bg-surface-dark-secondary"
+            :data-testid="`${props.test_id}-contacts-block`"
+          >
+            <h3 class="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              {{ t('admin.resume.contacts_settings') }}
+            </h3>
+
+            <AdminBaseDropdown
+              :model-value="form.layout.contacts_layout"
+              :label="t('admin.resume.contacts_layout')"
+              :options="[
+                { value: 'per_line', label: t('admin.resume.contacts_layout_per_line') },
+                { value: 'two_columns', label: t('admin.resume.contacts_layout_two_columns') },
+                { value: 'three_columns', label: t('admin.resume.contacts_layout_three_columns') },
+              ]"
+              :disabled="isSaving || isAutoSaving || form.layout.template === 'classic'"
+              :test_id="`${props.test_id}-contacts-layout`"
+              @update:model-value="setContactsLayout"
+            />
+
+            <AdminBaseCheckbox
+              :model-value="form.layout.contacts_show_heading"
+              :label="t('admin.resume.contacts_show_heading')"
+              :disabled="isSaving || isAutoSaving"
+              :test_id="`${props.test_id}-contacts-heading`"
+              @update:model-value="setContactsShowHeading"
+            />
+          </div>
+
+          <div
+            class="space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-card dark:border-slate-700 dark:bg-surface-dark-secondary"
+            :data-testid="`${props.test_id}-skills-block`"
+          >
+            <h3 class="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              {{ t('admin.resume.skills_settings') }}
+            </h3>
 
             <AdminBaseDropdown
               :model-value="form.layout.skills_layout"
@@ -427,88 +538,12 @@ function cancel(): void {
             />
 
             <AdminBaseCheckbox
-              :model-value="form.layout.contacts_show_heading"
-              :label="t('admin.resume.contacts_show_heading')"
-              :disabled="isSaving || isAutoSaving"
-              :test_id="`${props.test_id}-contacts-heading`"
-              @update:model-value="setContactsShowHeading"
-            />
-
-            <AdminBaseDropdown
-              :model-value="form.layout.contacts_layout"
-              :label="t('admin.resume.contacts_layout')"
-              :options="[
-                { value: 'per_line', label: t('admin.resume.contacts_layout_per_line') },
-                { value: 'two_columns', label: t('admin.resume.contacts_layout_two_columns') },
-              ]"
-              :disabled="isSaving || isAutoSaving"
-              :test_id="`${props.test_id}-contacts-layout`"
-              @update:model-value="setContactsLayout"
-            />
-
-            <AdminBaseCheckbox
               :model-value="form.layout.experience_show_skills"
               :label="t('admin.resume.experience_show_skills')"
               :disabled="isSaving || isAutoSaving"
               :test_id="`${props.test_id}-experience-skills`"
               @update:model-value="setExperienceShowSkills"
             />
-
-            <div
-              class="rounded-lg bg-slate-50 p-4 text-sm text-slate-600 dark:bg-slate-900/50 dark:text-slate-400"
-              :data-testid="`${props.test_id}-inclusion-summary`"
-            >
-              <p class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-                {{ t('admin.resume.included_in_resume') }}
-              </p>
-              <div class="space-y-1">
-                <p :data-testid="`${props.test_id}-included-skills`">
-                  <span class="font-mono font-semibold text-slate-800 dark:text-slate-100">
-                    {{ props.included_skills_count }}
-                  </span>
-                  {{ t('admin.resume.skills_included') }}
-                  <AdminBaseButton
-                    tag="a"
-                    href="/admin/skills"
-                    variant="ghost"
-                    size="sm"
-                    :test_id="`${props.test_id}-manage-skills`"
-                  >
-                    {{ t('admin.resume.manage') }}
-                  </AdminBaseButton>
-                </p>
-                <p :data-testid="`${props.test_id}-included-experience`">
-                  <span class="font-mono font-semibold text-slate-800 dark:text-slate-100">
-                    {{ props.included_experience_count }}
-                  </span>
-                  {{ t('admin.resume.experience_included') }}
-                  <AdminBaseButton
-                    tag="a"
-                    href="/admin/experience"
-                    variant="ghost"
-                    size="sm"
-                    :test_id="`${props.test_id}-manage-experience`"
-                  >
-                    {{ t('admin.resume.manage') }}
-                  </AdminBaseButton>
-                </p>
-                <p :data-testid="`${props.test_id}-included-contacts`">
-                  <span class="font-mono font-semibold text-slate-800 dark:text-slate-100">
-                    {{ props.included_contacts_count }}
-                  </span>
-                  {{ t('admin.resume.contacts_included') }}
-                  <AdminBaseButton
-                    tag="a"
-                    href="/admin/contacts"
-                    variant="ghost"
-                    size="sm"
-                    :test_id="`${props.test_id}-manage-contacts`"
-                  >
-                    {{ t('admin.resume.manage') }}
-                  </AdminBaseButton>
-                </p>
-              </div>
-            </div>
           </div>
 
           <div class="flex flex-wrap gap-3">
