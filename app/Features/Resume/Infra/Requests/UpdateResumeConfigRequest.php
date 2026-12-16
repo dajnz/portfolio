@@ -22,7 +22,7 @@ final class UpdateResumeConfigRequest extends FormRequest
 
     private const SKILLS_LAYOUTS = ['per_line', 'inline'];
 
-    private const CONTACTS_LAYOUTS = ['per_line', 'two_columns'];
+    private const CONTACTS_LAYOUTS = ['per_line', 'two_columns', 'three_columns'];
 
     /** @return array<string, mixed> */
     public function rules(): array

@@ -36,7 +36,7 @@ final class ResumeConfig extends BaseEntity
 
     private const SKILLS_LAYOUTS = ['per_line', 'inline'];
 
-    private const CONTACTS_LAYOUTS = ['per_line', 'two_columns'];
+    private const CONTACTS_LAYOUTS = ['per_line', 'two_columns', 'three_columns'];
 
     /**
      * Rendering-option defaults, also applied to layouts stored before the
@@ -124,7 +124,8 @@ final class ResumeConfig extends BaseEntity
 
     /**
      * `per_line` = one contact per line; `two_columns` = a two-column
-     * table filled row by row, left to right.
+     * table filled row by row, left to right; `three_columns` = a
+     * three-column table with a reduced font size.
      */
     public function toContactsLayout(): string
     {
@@ -258,7 +259,9 @@ final class ResumeConfig extends BaseEntity
 
     /**
      * Fills the rendering options missing from a stored/received layout
-     * with their defaults.
+     * with their defaults. The classic template's narrow sidebar only
+     * supports one contact per line, so its contacts layout is forced to
+     * `per_line`.
      *
      * @param  array<string, mixed>  $layout
      * @return array<string, mixed>
@@ -269,6 +272,10 @@ final class ResumeConfig extends BaseEntity
             if (! array_key_exists($key, $layout)) {
                 $layout[$key] = $default;
             }
+        }
+
+        if (($layout['template'] ?? null) === 'classic') {
+            $layout['contacts_layout'] = 'per_line';
         }
 
         return $layout;

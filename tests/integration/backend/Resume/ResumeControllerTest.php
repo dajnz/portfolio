@@ -125,7 +125,7 @@ describe('ResumeController admin', function (): void {
                 ],
                 'skills_layout' => 'inline',
                 'contacts_show_heading' => false,
-                'contacts_layout' => 'two_columns',
+                'contacts_layout' => 'per_line',
                 'experience_show_skills' => false,
             ],
             'about_text' => ['en' => 'Custom about.', 'ru' => ''],
@@ -138,10 +138,40 @@ describe('ResumeController admin', function (): void {
             ->and($config->layout['sections']['skills']['visible'])->toBeFalse()
             ->and($config->layout['skills_layout'])->toBe('inline')
             ->and($config->layout['contacts_show_heading'])->toBeFalse()
-            ->and($config->layout['contacts_layout'])->toBe('two_columns')
+            ->and($config->layout['contacts_layout'])->toBe('per_line')
             ->and($config->layout['experience_show_skills'])->toBeFalse()
             ->and(ResumeConfigTranslationModel::query()->where('locale', 'en')->value('about_text'))->toBe('Custom about.')
             ->and(ResumeConfigTranslationModel::query()->where('locale', 'ru')->value('about_text'))->toBeNull();
+    });
+
+    it('accepts the three-column contacts layout', function (): void {
+        $layout = self::DEFAULT_LAYOUT;
+        $layout['contacts_layout'] = 'three_columns';
+
+        $this->put('/admin/resume', [
+            'mode' => 'auto',
+            'layout' => $layout,
+            'about_text' => [],
+        ])->assertRedirect();
+
+        expect(ResumeConfigModel::query()->find(1)->layout['contacts_layout'])->toBe('three_columns');
+    });
+
+    it('forces one contact per line when saving the classic template', function (): void {
+        $layout = self::DEFAULT_LAYOUT;
+        $layout['template'] = 'classic';
+        $layout['contacts_layout'] = 'three_columns';
+
+        $this->put('/admin/resume', [
+            'mode' => 'auto',
+            'layout' => $layout,
+            'about_text' => [],
+        ])->assertRedirect();
+
+        $config = ResumeConfigModel::query()->find(1);
+
+        expect($config->layout['template'])->toBe('classic')
+            ->and($config->layout['contacts_layout'])->toBe('per_line');
     });
 
     it('persists the manual file path', function (): void {

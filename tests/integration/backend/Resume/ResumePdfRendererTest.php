@@ -238,6 +238,73 @@ describe('ResumePdfRenderer', function (): void {
             ->and(strpos($table, 'Email'))->toBeLessThan((int) strpos($table, 'Phone'));
     });
 
+    it('renders contacts in three columns filled row by row with a reduced font size', function () use ($data): void {
+        $threeColumns = array_merge($data, [
+            'options' => ['contacts_layout' => 'three_columns'],
+            'contacts' => [
+                ['name' => 'GitHub', 'value' => 'gh', 'icon' => null, 'url' => null],
+                ['name' => 'Email', 'value' => 'mail', 'icon' => null, 'url' => null],
+                ['name' => 'Phone', 'value' => 'phone', 'icon' => null, 'url' => null],
+                ['name' => 'Telegram', 'value' => 'tg', 'icon' => null, 'url' => null],
+            ],
+        ]);
+
+        $html = view('resume-templates.modern', ['data' => $threeColumns, 'locale' => 'en'])->render();
+        $table = substr($html, (int) strpos($html, '<table class="contacts contacts-three-columns">'));
+        $table = substr($table, 0, (int) strpos($table, '</table>') + strlen('</table>'));
+
+        expect($table)->toContain('GitHub')
+            ->and(substr_count($table, '<tr>'))->toBe(2)
+            ->and(substr_count($table, '<td'))->toBe(6)
+            ->and(strpos($table, 'GitHub'))->toBeLessThan((int) strpos($table, 'Email'))
+            ->and(strpos($table, 'Email'))->toBeLessThan((int) strpos($table, 'Phone'))
+            ->and(strpos($table, 'Phone'))->toBeLessThan((int) strpos($table, 'Telegram'))
+            ->and($html)->toContain('table.contacts.contacts-three-columns .contact { font-size: 8pt; }');
+    });
+
+    it('omits the separator dot when the experience has no company or country', function (string $template) use ($data): void {
+        $withoutCompany = array_merge($data, [
+            'experience' => [[
+                'position' => 'Senior Engineer',
+                'company_name' => '',
+                'company_country' => null,
+                'started_at' => '2023-01-15',
+                'ended_at' => null,
+                'achievements' => [],
+                'tech_tags' => [],
+            ]],
+        ]);
+
+        $html = view("resume-templates.{$template}", ['data' => $withoutCompany, 'locale' => 'en'])->render();
+
+        expect($html)->toContain('2023 – Present')
+            ->not->toContain('· 2023 – Present');
+    })->with(['modern', 'classic', 'compact']);
+
+    it('renders the company label and separator dot when company or country is present', function () use ($data): void {
+        $withCountryOnly = array_merge($data, [
+            'experience' => [[
+                'position' => 'Senior Engineer',
+                'company_name' => '',
+                'company_country' => 'Germany',
+                'started_at' => '2023-01-15',
+                'ended_at' => null,
+                'achievements' => [],
+                'tech_tags' => [],
+            ]],
+        ]);
+
+        $html = view('resume-templates.modern', ['data' => $withCountryOnly, 'locale' => 'en'])->render();
+
+        expect($html)->toContain('Germany <span class="period">· 2023 – Present</span>');
+    });
+
+    it('does not force experience items to stay on one page', function (string $template) use ($data): void {
+        $html = view("resume-templates.{$template}", ['data' => $data, 'locale' => 'en'])->render();
+
+        expect($html)->not->toContain('page-break-inside: avoid');
+    })->with(['modern', 'classic', 'compact']);
+
     it('renders the per-experience skill tags only when enabled', function () use ($data): void {
         $experience = array_merge($data, [
             'skills' => [],

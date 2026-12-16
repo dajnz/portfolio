@@ -141,7 +141,7 @@ describe('PublicResumeController /cv — auto mode', function (): void {
         $layout = self::DEFAULT_LAYOUT;
         $layout['sections']['contacts']['visible'] = false;
         $layout['skills_layout'] = 'inline';
-        $layout['contacts_layout'] = 'two_columns';
+        $layout['contacts_layout'] = 'three_columns';
         $layout['contacts_show_heading'] = false;
         $layout['experience_show_skills'] = false;
         DB::table('resume_config')->where('id', 1)->update([
@@ -158,7 +158,7 @@ describe('PublicResumeController /cv — auto mode', function (): void {
             ->and($data['options'])->toBe([
                 'skills_layout' => 'inline',
                 'contacts_show_heading' => false,
-                'contacts_layout' => 'two_columns',
+                'contacts_layout' => 'three_columns',
                 'experience_show_skills' => false,
             ]);
     });

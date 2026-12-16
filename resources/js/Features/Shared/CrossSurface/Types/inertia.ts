@@ -1952,10 +1952,10 @@ export interface components {
             /** @description Whether the "Contacts" section heading renders in the PDF. */
             contacts_show_heading: boolean;
             /**
-             * @description Contacts rendering in the PDF — one contact per line, or a two-column table filled row by row, left to right.
+             * @description Contacts rendering in the PDF — one contact per line, a two-column table filled row by row, left to right, or a three-column table with a reduced font size. The classic template only supports `per_line`; its stored value is normalized to `per_line`.
              * @enum {string}
              */
-            contacts_layout: "per_line" | "two_columns";
+            contacts_layout: "per_line" | "two_columns" | "three_columns";
             /** @description Whether each experience item's tech-tag line renders in the PDF. */
             experience_show_skills: boolean;
         };

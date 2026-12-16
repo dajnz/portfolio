@@ -457,7 +457,9 @@
             "contacts_included": "контактов включено",
             "contacts_layout": "Макет контактов",
             "contacts_layout_per_line": "Один контакт в строке",
+            "contacts_layout_three_columns": "Три колонки",
             "contacts_layout_two_columns": "Две колонки",
+            "contacts_settings": "Настройки контактов",
             "contacts_show_heading": "Показывать заголовок «Контакты»",
             "custom_upload": "Загрузить свой файл",
             "download_preview": "Скачать предпросмотр",
@@ -480,6 +482,7 @@
             "skills_layout": "Макет навыков",
             "skills_layout_inline": "В строку после названия группы",
             "skills_layout_per_line": "Один навык в строке",
+            "skills_settings": "Настройки навыков",
             "template": "Шаблон",
             "title": "Настройки резюме"
         },

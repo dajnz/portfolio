@@ -457,7 +457,9 @@
             "contacts_included": "contacts included",
             "contacts_layout": "Contacts Layout",
             "contacts_layout_per_line": "One contact per line",
+            "contacts_layout_three_columns": "Three columns",
             "contacts_layout_two_columns": "Two columns",
+            "contacts_settings": "Contacts Settings",
             "contacts_show_heading": "Show \"Contacts\" heading",
             "custom_upload": "Upload custom file",
             "download_preview": "Download Preview",
@@ -480,6 +482,7 @@
             "skills_layout": "Skills Layout",
             "skills_layout_inline": "Inline after group name",
             "skills_layout_per_line": "One skill per line",
+            "skills_settings": "Skills Settings",
             "template": "Template",
             "title": "Resume Settings"
         },

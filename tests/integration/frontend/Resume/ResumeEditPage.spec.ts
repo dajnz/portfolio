@@ -102,7 +102,9 @@ describe('ResumeEditPage', () => {
 
         expect(wrapper.find('[data-testid="resume-edit-page-auto-block"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid="resume-edit-page-layout-block"]').exists()).toBe(true);
-        expect(wrapper.find('[data-testid="resume-edit-page-content-block"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="resume-edit-page-about-block"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="resume-edit-page-contacts-block"]').exists()).toBe(true);
+        expect(wrapper.find('[data-testid="resume-edit-page-skills-block"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid="resume-edit-page-template"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid="resume-edit-page-sections"]').exists()).toBe(true);
         expect(wrapper.find('[data-testid="resume-edit-page-skills-layout"]').exists()).toBe(true);
@@ -121,6 +123,31 @@ describe('ResumeEditPage', () => {
         expect(
             wrapper.get('[data-testid="resume-edit-page-included-contacts"]').text(),
         ).toContain('3');
+    });
+
+    it('places the inclusion summary right after mode and orders the content blocks', () => {
+        const wrapper = mountPage();
+        const autoBlock = wrapper.get('[data-testid="resume-edit-page-auto-block"]').element;
+        const childTestIds = Array.from(autoBlock.children).map((child) =>
+            child.getAttribute('data-testid'),
+        );
+
+        expect(childTestIds).toEqual([
+            'resume-edit-page-inclusion-summary',
+            'resume-edit-page-layout-block',
+            'resume-edit-page-about-block',
+            'resume-edit-page-contacts-block',
+            'resume-edit-page-skills-block',
+            null,
+        ]);
+    });
+
+    it('hides the inclusion summary in manual mode', async () => {
+        const wrapper = mountPage();
+
+        await wrapper.get('[data-testid="resume-edit-page-mode-manual"]').setValue(true);
+
+        expect(wrapper.find('[data-testid="resume-edit-page-inclusion-summary"]').exists()).toBe(false);
     });
 
     it('swaps the about text on locale tab switch', async () => {
@@ -166,6 +193,57 @@ describe('ResumeEditPage', () => {
                 layout: expect.objectContaining({ template: 'classic' }),
             }),
             expect.any(Object),
+        );
+    });
+
+    it('forces one contact per line and disables contacts layout for the classic template', async () => {
+        const runOnSuccess = (
+            _url: string,
+            _data: unknown,
+            options: { onSuccess?: () => void },
+        ): void => {
+            options.onSuccess?.();
+        };
+        putMock.mockImplementationOnce(runOnSuccess).mockImplementationOnce(runOnSuccess);
+        const wrapper = mountPage({
+            layout: { ...LAYOUT, contacts_layout: 'three_columns' },
+        });
+        const contactsLayout = () => wrapper.get('[data-testid="resume-edit-page-contacts-layout"]');
+
+        expect(contactsLayout().attributes('disabled')).toBeUndefined();
+
+        await wrapper.get('[data-testid="resume-edit-page-template"]').trigger('click');
+        await wrapper
+            .get('[data-testid="resume-edit-page-template-option-classic"]')
+            .trigger('click');
+
+        expect(putMock).toHaveBeenCalledWith(
+            '/admin/resume',
+            expect.objectContaining({
+                layout: expect.objectContaining({
+                    template: 'classic',
+                    contacts_layout: 'per_line',
+                }),
+            }),
+            expect.any(Object),
+        );
+        expect(contactsLayout().attributes('disabled')).toBeDefined();
+
+        await wrapper.get('[data-testid="resume-edit-page-template"]').trigger('click');
+        await wrapper
+            .get('[data-testid="resume-edit-page-template-option-modern"]')
+            .trigger('click');
+
+        expect(contactsLayout().attributes('disabled')).toBeUndefined();
+    });
+
+    it('normalizes a classic layout to one contact per line on load', () => {
+        const wrapper = mountPage({
+            layout: { ...LAYOUT, template: 'classic', contacts_layout: 'two_columns' },
+        });
+
+        expect(wrapper.get('[data-testid="resume-edit-page-contacts-layout"]').text()).toContain(
+            'One contact per line',
         );
     });
 
@@ -254,6 +332,23 @@ describe('ResumeEditPage', () => {
             '/admin/resume',
             expect.objectContaining({
                 layout: expect.objectContaining({ contacts_layout: 'two_columns' }),
+            }),
+            expect.any(Object),
+        );
+    });
+
+    it('auto-saves the three-column contacts layout', async () => {
+        const wrapper = mountPage();
+
+        await wrapper.get('[data-testid="resume-edit-page-contacts-layout"]').trigger('click');
+        await wrapper
+            .get('[data-testid="resume-edit-page-contacts-layout-option-three_columns"]')
+            .trigger('click');
+
+        expect(putMock).toHaveBeenCalledWith(
+            '/admin/resume',
+            expect.objectContaining({
+                layout: expect.objectContaining({ contacts_layout: 'three_columns' }),
             }),
             expect.any(Object),
         );

@@ -19,7 +19,7 @@ export type ResumeTemplate = 'modern' | 'classic' | 'compact';
 
 export type ResumeSkillsLayout = 'per_line' | 'inline';
 
-export type ResumeContactsLayout = 'per_line' | 'two_columns';
+export type ResumeContactsLayout = 'per_line' | 'two_columns' | 'three_columns';
 
 export interface ResumeSectionConfig {
     visible: boolean;
