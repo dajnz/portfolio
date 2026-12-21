@@ -28,6 +28,8 @@ return [
     'show_filters' => 'Show filters',
     'hide_filters' => 'Hide filters',
     'toc_empty' => 'No headings in this article.',
+    'toc_filter_placeholder' => 'Filter sections...',
+    'toc_no_matches' => 'No matching sections.',
 
     'search_placeholder' => 'Search articles...',
     'filter_by_tags' => 'Filter by tags...',

@@ -852,3 +852,12 @@ textarea:focus-visible {
     --toast-shadow: var(--shadow-lg);
     --toast-gap: var(--space-lg);
 }
+
+/* --- Table of Contents --- */
+:root {
+    --toc-active-color: var(--color-accent);
+}
+
+:root.dark {
+    --toc-active-color: oklch(0.61 0.21 269.51);
+}

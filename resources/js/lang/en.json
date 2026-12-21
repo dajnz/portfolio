@@ -684,6 +684,8 @@
         "show_filters": "Show filters",
         "table_of_contents": "Table of Contents",
         "toc_empty": "No headings in this article.",
+        "toc_filter_placeholder": "Filter sections...",
+        "toc_no_matches": "No matching sections.",
         "views": "Views: :count"
     },
     "common": {

@@ -684,6 +684,8 @@
         "show_filters": "Показать фильтры",
         "table_of_contents": "Содержание",
         "toc_empty": "В статье нет заголовков.",
+        "toc_filter_placeholder": "Фильтр по заголовкам...",
+        "toc_no_matches": "Подходящих заголовков нет.",
         "views": "Просмотров: :count"
     },
     "common": {

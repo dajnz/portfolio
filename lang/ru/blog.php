@@ -28,6 +28,8 @@ return [
     'show_filters' => 'Показать фильтры',
     'hide_filters' => 'Скрыть фильтры',
     'toc_empty' => 'В статье нет заголовков.',
+    'toc_filter_placeholder' => 'Фильтр по заголовкам...',
+    'toc_no_matches' => 'Подходящих заголовков нет.',
 
     'search_placeholder' => 'Поиск по статьям...',
     'filter_by_tags' => 'Фильтр по тегам...',
