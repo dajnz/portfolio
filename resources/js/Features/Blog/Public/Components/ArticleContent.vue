@@ -344,7 +344,7 @@ onBeforeUnmount(cleanupMounts);
    scope attribute). */
 .article-content__body {
     font-size: var(--font-size-base);
-    line-height: var(--line-height-relaxed);
+    line-height: 1.5;
     color: var(--color-text-secondary);
 
     /* Long unbroken strings (long words, URLs) must wrap inside the
@@ -353,10 +353,6 @@ onBeforeUnmount(cleanupMounts);
        grid column. Code blocks (`pre`) reset it below to keep their
        horizontal scroll. */
     overflow-wrap: anywhere;
-}
-
-.article-content__body > * + * {
-    margin-top: var(--space-lg);
 }
 
 /* The stats row: views + reactions, above the panel's bottom edge. */
@@ -386,9 +382,16 @@ onBeforeUnmount(cleanupMounts);
      `markdown-body` precedent). The `.article-content__body` class is
      unique to this page. -->
 <style>
+.article-content__body > * + * {
+    margin-top: var(--space-lg);
+}
+
+.article-content__body h1,
 .article-content__body h2,
 .article-content__body h3,
-.article-content__body h4 {
+.article-content__body h4,
+.article-content__body h5,
+.article-content__body h6 {
     font-family: var(--font-display);
     font-weight: var(--font-semibold);
     letter-spacing: var(--letter-spacing-tight);
@@ -399,14 +402,19 @@ onBeforeUnmount(cleanupMounts);
     scroll-margin-top: calc(var(--header-height) + var(--space-md));
 }
 
+.article-content__body h1 {
+    font-size: var(--font-size-3xl);
+    margin-top: var(--space-lg);
+}
+
 .article-content__body h2 {
     font-size: var(--font-size-2xl);
-    margin-top: var(--space-2xl);
+    margin-top: var(--space-lg);
 }
 
 .article-content__body h3 {
     font-size: var(--font-size-xl);
-    margin-top: var(--space-xl);
+    margin-top: var(--space-lg);
 }
 
 .article-content__body h4 {
@@ -414,20 +422,19 @@ onBeforeUnmount(cleanupMounts);
     margin-top: var(--space-lg);
 }
 
-.article-content__body h2 + *,
-.article-content__body h3 + *,
-.article-content__body h4 + * {
-    margin-top: var(--space-sm);
+.article-content__body h5 {
+    font-size: var(--font-size-base);
+    margin-top: var(--space-lg);
 }
 
-.article-content__body p {
-    margin: 0;
+.article-content__body h6 {
+    font-size: var(--font-size-sm);
+    margin-top: var(--space-lg);
 }
 
 .article-content__body ul,
 .article-content__body ol {
     padding-left: var(--space-lg);
-    margin: 0;
 }
 
 .article-content__body ul {
@@ -463,7 +470,7 @@ onBeforeUnmount(cleanupMounts);
 }
 
 .article-content__body blockquote {
-    margin: var(--space-md) 0;
+    margin: 0;
     padding: var(--space-xs) 0 var(--space-xs) var(--space-md);
     border-left: 3px solid var(--color-accent);
     color: var(--color-text-tertiary);
@@ -491,7 +498,7 @@ onBeforeUnmount(cleanupMounts);
 .article-content__body code {
     font-family: var(--font-mono);
     font-size: 0.9em;
-    background: var(--color-bg-secondary);
+    background: var(--color-code-inline-bg);
     border-radius: var(--radius-sm);
     padding: 0.1em 0.4em;
 }
@@ -557,5 +564,14 @@ onBeforeUnmount(cleanupMounts);
     background: var(--color-bg-secondary);
     font-weight: var(--font-semibold);
     color: var(--color-text-primary);
+}
+
+.article-content__body h1 + *,
+.article-content__body h2 + *,
+.article-content__body h3 + *,
+.article-content__body h4 + *,
+.article-content__body h5 + *,
+.article-content__body h6 + * {
+    margin-top: var(--space-sm);
 }
 </style>
