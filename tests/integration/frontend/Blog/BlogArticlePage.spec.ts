@@ -98,11 +98,17 @@ const PAGE_PROPS = {
     seo: { title: 'Building Reusable Vue Composables — Alex Kovalev', description: 'Notes.' },
 };
 
+const mountedWrappers: Array<ReturnType<typeof mount>> = [];
+let animationFrames: FrameRequestCallback[] = [];
+
 function mountPage(props: Record<string, unknown> = {}) {
-    return mount(BlogArticlePage, {
+    const wrapper = mount(BlogArticlePage, {
         props: { ...PAGE_PROPS, ...props } as unknown as InstanceType<typeof BlogArticlePage>['$props'],
         attachTo: document.body,
     });
+    mountedWrappers.push(wrapper);
+
+    return wrapper;
 }
 
 async function flush(): Promise<void> {
@@ -111,41 +117,22 @@ async function flush(): Promise<void> {
     await flushPromises();
 }
 
-/**
- * A controllable IntersectionObserver stand-in: the TOC scroll-spy
- * creates one per mount, and tests drive its callback with synthetic
- * entries to assert which heading takes the highlight.
- */
-class TocIntersectionObserverMock {
-    static instances: TocIntersectionObserverMock[] = [];
-    static init: IntersectionObserverInit[] = [];
+function stubAnimationFrames(): void {
+    animationFrames = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+        animationFrames.push(callback);
 
-    readonly observed: Element[] = [];
-    disconnected = false;
+        return animationFrames.length;
+    });
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+}
 
-    private readonly callback: IntersectionObserverCallback;
+function runAnimationFrames(): void {
+    const callbacks = animationFrames;
+    animationFrames = [];
 
-    constructor(callback: IntersectionObserverCallback, init?: IntersectionObserverInit) {
-        this.callback = callback;
-        TocIntersectionObserverMock.instances.push(this);
-        TocIntersectionObserverMock.init.push(init ?? {});
-    }
-
-    observe(target: Element): void {
-        this.observed.push(target);
-    }
-
-    unobserve(): void {}
-
-    disconnect(): void {
-        this.disconnected = true;
-    }
-
-    intersect(target: Element, isIntersecting: boolean): void {
-        this.callback(
-            [{ target, isIntersecting }] as unknown as IntersectionObserverEntry[],
-            this as unknown as IntersectionObserver,
-        );
+    for (const callback of callbacks) {
+        callback(0);
     }
 }
 
@@ -155,8 +142,45 @@ function tocHeadings(): HTMLElement[] {
     ] as HTMLElement[];
 }
 
+function setRect(element: HTMLElement, top: number, height = 40): void {
+    vi.spyOn(element, 'getBoundingClientRect').mockReturnValue({
+        x: 0,
+        y: top,
+        top,
+        bottom: top + height,
+        left: 0,
+        right: 100,
+        width: 100,
+        height,
+        toJSON: () => ({}),
+    } as DOMRect);
+}
+
+function setHeadingTops(tops: number[]): void {
+    tocHeadings().forEach((heading, index) => {
+        setRect(heading, tops[index] ?? 100);
+    });
+}
+
+async function scrollToHeadingTops(tops: number[]): Promise<void> {
+    setHeadingTops(tops);
+    window.dispatchEvent(new Event('scroll'));
+    runAnimationFrames();
+    await flush();
+}
+
 function tocLinkClasses(toc: Omit<DOMWrapper<Element>, 'exists'>, id: string): string[] {
     return toc.get(`[data-testid="blog-article-page-toc-link-${id}"]`).classes();
+}
+
+function articleWithHeadings(count: number): typeof ARTICLE {
+    const headings = Array.from({ length: count }, (_, index) => {
+        const label = index === 0 ? 'Unique term' : `Heading ${index}`;
+
+        return `<h2 id="heading-${index}">${label}</h2><p>Body ${index}</p>`;
+    }).join('');
+
+    return { ...ARTICLE, content_html: headings };
 }
 
 describe('BlogArticlePage', () => {
@@ -175,27 +199,17 @@ describe('BlogArticlePage', () => {
             value: { writeText: vi.fn().mockResolvedValue(undefined) },
             configurable: true,
         });
-        // The TOC's IntersectionObserver needs a stub in happy-dom.
-        vi.stubGlobal('IntersectionObserver', class {
-            observe() {}
-            disconnect() {}
-        });
-        TocIntersectionObserverMock.instances = [];
-        TocIntersectionObserverMock.init = [];
+        animationFrames = [];
     });
 
     afterEach(() => {
+        for (const wrapper of mountedWrappers.splice(0)) {
+            wrapper.unmount();
+        }
+
         vi.restoreAllMocks();
         vi.unstubAllGlobals();
     });
-
-    async function mountWithTocObserver() {
-        vi.stubGlobal('IntersectionObserver', TocIntersectionObserverMock);
-        const wrapper = mountPage();
-        await flush();
-
-        return { wrapper, tocObserver: TocIntersectionObserverMock.instances[0] };
-    }
 
     it('renders the layout, the nav with Blog active and the article content', async () => {
         const wrapper = mountPage();
@@ -247,6 +261,7 @@ describe('BlogArticlePage', () => {
             'Setup',
             'Conclusion',
         ]);
+        expect(links[0]?.attributes('title')).toBe('Introduction');
         // No h4 ("Deep dive") entry.
         expect(toc.find('[data-testid*="deep-dive"]').exists()).toBe(false);
     });
@@ -264,55 +279,114 @@ describe('BlogArticlePage', () => {
         await flush();
 
         expect(scrollIntoView).toHaveBeenCalledTimes(1);
-        // Focus lands on the heading so screen readers announce it and the
-        // position is not lost when the panel closes.
         expect(document.activeElement?.id).toBe('conclusion');
+        expect(
+            tocLinkClasses(wrapper.get('[data-testid="blog-article-page-toc"]'), 'conclusion'),
+        ).toContain('is-active');
     });
 
-    it('watches the headings with an activation band that starts at the viewport top', async () => {
-        await mountWithTocObserver();
-
-        // A clicked heading lands under the sticky header — above the old
-        // 20% inset — and was never highlighted because of it.
-        expect(TocIntersectionObserverMock.init[0]?.rootMargin).toBe('0px 0px -65% 0px');
-    });
-
-    it('marks the heading inside the reading band active, not the next one down', async () => {
-        const { wrapper, tocObserver } = await mountWithTocObserver();
+    it('marks the heading whose top crossed the reading line active, not the next one', async () => {
+        stubAnimationFrames();
+        const wrapper = mountPage();
+        await flush();
         const toc = wrapper.get('[data-testid="blog-article-page-toc"]');
         const [first, second] = tocHeadings();
 
-        tocObserver.intersect(first, true);
-        await flush();
+        await scrollToHeadingTops([-10, 100, 200]);
 
         expect(tocLinkClasses(toc, first.id)).toContain('is-active');
         expect(tocLinkClasses(toc, second.id)).not.toContain('is-active');
     });
 
-    it('gives the highlight to the lowest heading in the band and restores the one above', async () => {
-        const { wrapper, tocObserver } = await mountWithTocObserver();
-        const toc = wrapper.get('[data-testid="blog-article-page-toc"]');
-        const [first, second] = tocHeadings();
-
-        tocObserver.intersect(first, true);
-        tocObserver.intersect(second, true);
+    it('prefers the lowest crossed heading and falls back to the first before it', async () => {
+        stubAnimationFrames();
+        const wrapper = mountPage();
         await flush();
+        const toc = wrapper.get('[data-testid="blog-article-page-toc"]');
+        const [first, second, third] = tocHeadings();
+
+        await scrollToHeadingTops([-200, -10, 100]);
         expect(tocLinkClasses(toc, second.id)).toContain('is-active');
         expect(tocLinkClasses(toc, first.id)).not.toContain('is-active');
+        expect(tocLinkClasses(toc, third.id)).not.toContain('is-active');
 
-        tocObserver.intersect(second, false);
-        await flush();
+        await scrollToHeadingTops([100, 200, 300]);
         expect(tocLinkClasses(toc, first.id)).toContain('is-active');
     });
 
-    it('re-observes the headings and keeps the active section across a locale switch', async () => {
-        const { wrapper, tocObserver } = await mountWithTocObserver();
+    it('selects the last heading at the bottom of the page', async () => {
+        stubAnimationFrames();
+        const wrapper = mountPage();
+        await flush();
+        const toc = wrapper.get('[data-testid="blog-article-page-toc"]');
+        const [first, , last] = tocHeadings();
+
+        vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
+        vi.spyOn(window, 'scrollY', 'get').mockReturnValue(1200);
+        vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(2000);
+
+        await scrollToHeadingTops([-100, -50, 200]);
+
+        expect(tocLinkClasses(toc, last?.id ?? '')).toContain('is-active');
+        expect(tocLinkClasses(toc, first.id)).not.toContain('is-active');
+    });
+
+    it('keeps a clicked heading selected until the user scrolls again', async () => {
+        stubAnimationFrames();
+        window.HTMLElement.prototype.scrollIntoView = vi.fn();
+        const wrapper = mountPage();
+        await flush();
         const toc = wrapper.get('[data-testid="blog-article-page-toc"]');
         const [first] = tocHeadings();
 
-        tocObserver.intersect(first, true);
+        await wrapper
+            .get('[data-testid="blog-article-page-toc-link-conclusion"]')
+            .trigger('click');
         await flush();
+        await scrollToHeadingTops([-10, 100, 200]);
+        expect(tocLinkClasses(toc, 'conclusion')).toContain('is-active');
+
+        window.dispatchEvent(new Event('wheel'));
+        await scrollToHeadingTops([-10, 100, 200]);
         expect(tocLinkClasses(toc, first.id)).toContain('is-active');
+        expect(tocLinkClasses(toc, 'conclusion')).not.toContain('is-active');
+    });
+
+    it('centers the active TOC item inside its own scroll container', async () => {
+        stubAnimationFrames();
+        window.HTMLElement.prototype.scrollIntoView = vi.fn();
+        const wrapper = mountPage();
+        await flush();
+        const scroll = wrapper.get('.table-of-contents__scroll').element as HTMLElement;
+        const link = wrapper.get(
+            '[data-testid="blog-article-page-toc-link-introduction"]',
+        ).element as HTMLElement;
+
+        Object.defineProperty(scroll, 'clientHeight', { configurable: true, value: 200 });
+        setRect(scroll, 0, 200);
+        setRect(link, 100, 20);
+        const scrollTo = vi.fn();
+        scroll.scrollTo = scrollTo;
+
+        await wrapper
+            .get('[data-testid="blog-article-page-toc-link-introduction"]')
+            .trigger('click');
+        await flush();
+
+        expect(scrollTo).toHaveBeenCalledWith({ top: 10, behavior: 'smooth' });
+    });
+
+    it('keeps the active section across a locale switch', async () => {
+        window.HTMLElement.prototype.scrollIntoView = vi.fn();
+        const wrapper = mountPage();
+        await flush();
+        const toc = wrapper.get('[data-testid="blog-article-page-toc"]');
+
+        await wrapper
+            .get('[data-testid="blog-article-page-toc-link-introduction"]')
+            .trigger('click');
+        await flush();
+        expect(tocLinkClasses(toc, 'introduction')).toContain('is-active');
 
         await wrapper.setProps({
             article: {
@@ -328,16 +402,56 @@ describe('BlogArticlePage', () => {
         });
         await flush();
 
-        expect(tocObserver.disconnected).toBe(true);
-        const nextObserver = TocIntersectionObserverMock.instances[1];
-        expect(nextObserver).toBeDefined();
-        expect(nextObserver?.observed.map((element) => element.id)).toEqual([
-            'vvedenie',
-            'nastroyka',
-            'zaklyuchenie',
-        ]);
+        expect(
+            toc.findAll('[data-testid^="blog-article-page-toc-link-"]').map((link) => link.text()),
+        ).toEqual(['Введение', 'Настройка', 'Заключение']);
         expect(tocLinkClasses(toc, 'vvedenie')).toContain('is-active');
         expect(tocLinkClasses(toc, 'nastroyka')).not.toContain('is-active');
+    });
+
+    it('shows the TOC filter above 30 headings and filters the list', async () => {
+        const wrapper = mountPage({ article: articleWithHeadings(31) });
+        await flush();
+        const toc = wrapper.get('[data-testid="blog-article-page-toc"]');
+        const filter = toc.get('[data-testid="blog-article-page-toc-filter"]');
+
+        expect(filter.attributes('placeholder')).toBe('Filter sections...');
+        expect(toc.findAll('[data-testid^="blog-article-page-toc-link-"]')).toHaveLength(31);
+
+        await filter.setValue('unique');
+        const matches = toc.findAll('[data-testid^="blog-article-page-toc-link-"]');
+        expect(matches).toHaveLength(1);
+        expect(matches[0]?.attributes('title')).toBe('Unique term');
+
+        await filter.setValue('no-such-section');
+        expect(toc.findAll('[data-testid^="blog-article-page-toc-link-"]')).toHaveLength(0);
+        expect(toc.get('[data-testid="blog-article-page-toc-no-matches"]').text()).toBe(
+            'No matching sections.',
+        );
+    });
+
+    it('hides the TOC filter at 30 headings', async () => {
+        const wrapper = mountPage({ article: articleWithHeadings(30) });
+        await flush();
+
+        expect(wrapper.find('[data-testid="blog-article-page-toc-filter"]').exists()).toBe(false);
+    });
+
+    it('never renders the TOC filter in the mobile panel', async () => {
+        mountPage({ article: articleWithHeadings(31) });
+        await flush();
+        const mobile = document.querySelector(
+            '[data-testid="blog-article-page-toc-mobile"]',
+        ) as HTMLElement;
+        (mobile.querySelector(
+            '[data-testid="blog-article-page-toc-mobile-toggle"]',
+        ) as HTMLElement).click();
+        await flush();
+
+        expect(mobile.querySelector('[data-testid="blog-article-page-toc-filter"]')).toBeNull();
+        expect(
+            mobile.querySelectorAll('[data-testid^="blog-article-page-toc-mobile-link-"]'),
+        ).toHaveLength(31);
     });
 
     it('mounts the CodeBlock over the data-code-block marker with the copy button', async () => {
@@ -547,6 +661,7 @@ describe('BlogArticlePage', () => {
         );
         expect(mobileLinks).toHaveLength(3);
         expect(mobileLinks[0].textContent).toBe('Introduction');
+        expect(mobileLinks[0].getAttribute('title')).toBe('Introduction');
     });
 
     it('closes the mobile TOC on Escape and refocuses the toggle', async () => {

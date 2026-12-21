@@ -36,7 +36,7 @@ const props = withDefaults(
         article?: ArticleDetailView | null;
         is_loading?: boolean;
         /** The id of the body container — the TableOfContents'
-         *  IntersectionObserver target scope (the page passes its
+         *  scroll-spy target scope (the page passes its
          *  `#article-body` selector). */
         body_id?: string;
         test_id?: string;
@@ -483,6 +483,11 @@ onBeforeUnmount(cleanupMounts);
 .article-content__body strong {
     font-weight: var(--font-bold);
     color: var(--color-text-primary);
+}
+
+.article-content__body a strong,
+.article-content__body a b {
+    color: inherit;
 }
 
 .article-content__body em {

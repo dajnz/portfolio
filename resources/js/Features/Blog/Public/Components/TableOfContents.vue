@@ -1,17 +1,15 @@
-<!-- TableOfContents — the sticky sidebar listing the article's h2/h3 headings. Desktop: a sticky glass panel beside the article column; mobile (below `--bp-lg`): a collapsible floating button in the bottom-right corner expanding into a panel with the same list. The heading currently in view gets `.is-active` (IntersectionObserver over the article body's heading elements — matched via `target_selector`, the page's responsibility to keep in sync with the extracted `headings`); clicking a link emits `navigate` with the heading id — the parent scrolls (smooth, `scroll-margin-top` on the headings). Empty headings → the empty message, never hidden. -->
 <script setup lang="ts">
+import type { ArticleHeading } from '@blog/Public/Composables/useBlogArticlePage';
+import { useTocScrollSpy } from '@blog/Public/Composables/useTocScrollSpy';
 import { useI18n } from '@shared-cross/Composables/useI18n';
 import PublicBaseButton from '@shared-public/PublicBaseButton.vue';
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 
-import type { ArticleHeading } from '../Composables/useBlogArticlePage';
+const TOC_FILTER_THRESHOLD = 30;
 
 const props = withDefaults(
     defineProps<{
         headings?: ArticleHeading[];
-        /** The CSS selector of the article body's heading elements the
-         *  IntersectionObserver watches (e.g. `#article-body h2[id],
-         *  #article-body h3[id]`). Empty disables active tracking. */
         target_selector?: string;
         test_id?: string;
     }>(),
@@ -25,84 +23,74 @@ const props = withDefaults(
 const emit = defineEmits<{ navigate: [id: string] }>();
 
 const { t } = useI18n();
+const { activeId, activate } = useTocScrollSpy(
+    () => props.headings,
+    () => props.target_selector,
+);
 
-const activeId = ref('');
 const isMobileOpen = ref(false);
-// The mobile floating control is teleported to <body> so `position:
-// fixed` escapes the `container-type: inline-size` containing block of
-// the page's centered <main>. Client-gated: Vue SSR does not inline
-// Teleport-to-<body> content, so rendering it only after mount avoids a
-// hydration mismatch.
 const mounted = ref(false);
 const mobileEl = ref<HTMLElement | null>(null);
-let observer: IntersectionObserver | null = null;
-const intersecting = new Set<Element>();
+const desktopScrollEl = ref<HTMLElement | null>(null);
+const mobileScrollEl = ref<HTMLElement | null>(null);
+const filterQuery = ref('');
 
-function observe(): void {
-    if (typeof IntersectionObserver === 'undefined' || props.target_selector === '') {
-        return;
+const showFilter = computed(() => props.headings.length > TOC_FILTER_THRESHOLD);
+
+const visibleHeadings = computed(() => {
+    const query = filterQuery.value.trim().toLowerCase();
+
+    if (!showFilter.value || query === '') {
+        return props.headings;
     }
 
-    const elements = [...document.querySelectorAll(props.target_selector)];
+    return props.headings.filter((heading) => heading.text.toLowerCase().includes(query));
+});
 
-    if (elements.length === 0) {
-        return;
-    }
-
-    observer = new IntersectionObserver(
-        (entries) => {
-            for (const entry of entries) {
-                if (entry.isIntersecting) {
-                    intersecting.add(entry.target);
-                } else {
-                    intersecting.delete(entry.target);
-                }
-            }
-
-            const active = lastIntersectingId(elements);
-
-            if (active !== null) {
-                activeId.value = active;
-            }
-        },
-        // The activation band starts at the viewport top so a heading
-        // scrolled to its `scroll-margin-top` offset — just below the
-        // sticky header — still counts as active, and ends above the
-        // bottom third.
-        { rootMargin: '0px 0px -65% 0px' },
+function prefersReducedMotion(): boolean {
+    return (
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
     );
-
-    for (const element of elements) {
-        observer.observe(element);
-    }
 }
 
-// Several headings can sit inside the band at once (short sections): the
-// last one in document order owns the highlight.
-function lastIntersectingId(elements: Element[]): string | null {
-    for (let index = elements.length - 1; index >= 0; index -= 1) {
-        const element = elements[index];
-
-        if (intersecting.has(element)) {
-            return element.getAttribute('id');
-        }
+function centerActiveItem(container: HTMLElement | null): void {
+    if (container === null || container.clientHeight === 0) {
+        return;
     }
 
-    return null;
+    const item = container.querySelector<HTMLElement>('.table-of-contents__link.is-active');
+
+    if (item === null) {
+        return;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+    const centeredTop =
+        container.scrollTop +
+        itemRect.top -
+        containerRect.top -
+        (container.clientHeight - itemRect.height) / 2;
+
+    container.scrollTo({
+        top: Math.max(0, centeredTop),
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    });
 }
 
-function cleanup(): void {
-    observer?.disconnect();
-    observer = null;
-    intersecting.clear();
+function scrollDesktopListToTop(): void {
+    if (desktopScrollEl.value !== null) {
+        desktopScrollEl.value.scrollTop = 0;
+    }
 }
 
 function navigate(id: string): void {
+    activate(id);
     emit('navigate', id);
     isMobileOpen.value = false;
 }
 
-// Escape closes the mobile panel and returns focus to its toggle.
 function closeMobile(): void {
     if (!isMobileOpen.value) {
         return;
@@ -114,26 +102,38 @@ function closeMobile(): void {
 
 onMounted(() => {
     mounted.value = true;
-    observe();
 });
-onBeforeUnmount(cleanup);
 
-// A locale switch keeps this component mounted but swaps the article
-// body's heading elements (their ids are re-slugified per language), so
-// the observer must be rebuilt over the new elements. The active heading
-// is carried over by its position — the translated article keeps the
-// same heading structure.
+watch(activeId, () => {
+    void nextTick(() => {
+        centerActiveItem(desktopScrollEl.value);
+
+        if (isMobileOpen.value) {
+            centerActiveItem(mobileScrollEl.value);
+        }
+    });
+});
+
+watch(isMobileOpen, (open) => {
+    if (!open) {
+        return;
+    }
+
+    void nextTick(() => {
+        centerActiveItem(mobileScrollEl.value);
+    });
+});
+
 watch(
     () => props.headings,
-    (next, previous) => {
-        const activeIndex = previous.findIndex((heading) => heading.id === activeId.value);
-
-        cleanup();
-        activeId.value = activeIndex === -1 ? '' : (next[activeIndex]?.id ?? '');
-        observe();
+    () => {
+        filterQuery.value = '';
+        scrollDesktopListToTop();
     },
     { flush: 'post' },
 );
+
+watch(filterQuery, scrollDesktopListToTop);
 </script>
 
 <template>
@@ -146,8 +146,6 @@ watch(
     <h2 class="table-of-contents__title">
       {{ t('blog.table_of_contents') }}
     </h2>
-    <!-- The sidebar is NEVER hidden — a headingless article shows the
-         muted empty message instead of the list. -->
     <p
       v-if="props.headings.length === 0"
       class="table-of-contents__empty"
@@ -155,34 +153,59 @@ watch(
     >
       {{ t('blog.toc_empty') }}
     </p>
-    <ul
-      v-else
-      class="table-of-contents__list"
-    >
-      <li
-        v-for="heading in props.headings"
-        :key="heading.id"
+    <template v-else>
+      <div
+        v-if="showFilter"
+        class="table-of-contents__filter"
       >
-        <button
-          class="table-of-contents__link"
-          :class="{
-            'is-active': activeId === heading.id,
-            'table-of-contents__link--sub': heading.level === 3,
-          }"
-          type="button"
-          :aria-current="activeId === heading.id ? 'true' : undefined"
-          :data-testid="`${props.test_id}-link-${heading.id}`"
-          @click="navigate(heading.id)"
+        <input
+          v-model="filterQuery"
+          class="table-of-contents__filter-input"
+          type="search"
+          :placeholder="t('blog.toc_filter_placeholder')"
+          :aria-label="t('blog.toc_filter_placeholder')"
+          :data-testid="`${props.test_id}-filter`"
         >
-          {{ heading.text }}
-        </button>
-      </li>
-    </ul>
+      </div>
+      <div
+        ref="desktopScrollEl"
+        class="table-of-contents__scroll"
+      >
+        <p
+          v-if="visibleHeadings.length === 0"
+          class="table-of-contents__empty"
+          :data-testid="`${props.test_id}-no-matches`"
+        >
+          {{ t('blog.toc_no_matches') }}
+        </p>
+        <ul
+          v-else
+          class="table-of-contents__list"
+        >
+          <li
+            v-for="heading in visibleHeadings"
+            :key="heading.id"
+          >
+            <button
+              class="table-of-contents__link"
+              :class="{
+                'is-active': activeId === heading.id,
+                'table-of-contents__link--sub': heading.level === 3,
+              }"
+              type="button"
+              :title="heading.text"
+              :aria-current="activeId === heading.id ? 'true' : undefined"
+              :data-testid="`${props.test_id}-link-${heading.id}`"
+              @click="navigate(heading.id)"
+            >
+              {{ heading.text }}
+            </button>
+          </li>
+        </ul>
+      </div>
+    </template>
   </aside>
 
-  <!-- The mobile variant: a floating button expanding into a panel
-       with the same heading list — positioned LEFT of the GoTop button.
-       Teleported to <body> so `position: fixed` is viewport-relative. -->
   <Teleport
     v-if="mounted"
     to="body"
@@ -219,28 +242,33 @@ watch(
         >
           {{ t('blog.toc_empty') }}
         </p>
-        <ul
+        <div
           v-else
-          class="table-of-contents__list"
+          ref="mobileScrollEl"
+          class="table-of-contents__scroll"
         >
-          <li
-            v-for="heading in props.headings"
-            :key="`mobile-${heading.id}`"
-          >
-            <button
-              class="table-of-contents__link"
-              :class="{
-                'is-active': activeId === heading.id,
-                'table-of-contents__link--sub': heading.level === 3,
-              }"
-              type="button"
-              :data-testid="`${props.test_id}-mobile-link-${heading.id}`"
-              @click="navigate(heading.id)"
+          <ul class="table-of-contents__list">
+            <li
+              v-for="heading in props.headings"
+              :key="`mobile-${heading.id}`"
             >
-              {{ heading.text }}
-            </button>
-          </li>
-        </ul>
+              <button
+                class="table-of-contents__link"
+                :class="{
+                  'is-active': activeId === heading.id,
+                  'table-of-contents__link--sub': heading.level === 3,
+                }"
+                type="button"
+                :title="heading.text"
+                :aria-current="activeId === heading.id ? 'true' : undefined"
+                :data-testid="`${props.test_id}-mobile-link-${heading.id}`"
+                @click="navigate(heading.id)"
+              >
+                {{ heading.text }}
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   </Teleport>
@@ -250,6 +278,9 @@ watch(
 .table-of-contents {
     position: sticky;
     top: calc(var(--header-height) + var(--space-xl));
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - var(--header-height) - var(--space-xl) - var(--space-xl));
     padding: var(--space-lg);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -258,12 +289,70 @@ watch(
 }
 
 .table-of-contents__title {
+    flex-shrink: 0;
     font-size: var(--font-size-xs);
     font-weight: var(--font-semibold);
     text-transform: uppercase;
     letter-spacing: var(--letter-spacing-wide);
     color: var(--color-text-secondary);
     margin-bottom: var(--space-md);
+}
+
+.table-of-contents__filter {
+    flex-shrink: 0;
+    margin-bottom: var(--space-md);
+}
+
+.table-of-contents__filter-input {
+    display: block;
+    width: 100%;
+    height: 2.25rem;
+    padding: 0 var(--space-sm);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-primary);
+    background: var(--color-surface-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    transition: border-color var(--transition-fast) var(--ease-default);
+}
+
+.table-of-contents__filter-input::placeholder {
+    color: var(--color-text-tertiary);
+}
+
+.table-of-contents__filter-input:hover {
+    border-color: var(--color-border-strong);
+}
+
+.table-of-contents__filter-input:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px rgb(30 122 91 / 18%);
+    outline: none;
+}
+
+.table-of-contents__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: var(--space-xs);
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-text-tertiary) transparent;
+}
+
+.table-of-contents__scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.table-of-contents__scroll::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: var(--color-text-tertiary);
+}
+
+.table-of-contents__scroll::-webkit-scrollbar-track {
+    background: transparent;
 }
 
 .table-of-contents__list {
@@ -278,7 +367,10 @@ watch(
 .table-of-contents__link {
     display: block;
     width: 100%;
+    overflow: hidden;
     text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     padding: var(--space-xs) var(--space-sm);
     border: none;
     border-radius: var(--radius-md);
@@ -298,24 +390,18 @@ watch(
     padding-left: var(--space-lg);
 }
 
-/* The headingless-article state: the muted caption replaces the list —
-   the sidebar itself is never hidden. */
 .table-of-contents__empty {
     margin: 0;
     font-size: var(--font-size-sm);
     color: var(--color-text-tertiary);
 }
 
-/* The active heading (IntersectionObserver). */
 .table-of-contents__link.is-active {
     background: var(--color-accent-muted);
-    color: var(--color-accent);
+    color: var(--toc-active-color);
     font-weight: var(--font-semibold);
 }
 
-/* The mobile variant: a floating button + panel in the bottom-right
-   corner; the desktop sidebar is hidden below `--bp-lg` (1024px) and
-   this block is hidden above it. */
 .toc-mobile {
     display: none;
 }
@@ -328,17 +414,11 @@ watch(
     .toc-mobile {
         display: block;
         position: fixed;
-
-        /* Left-aligned with the same 1rem corner gap as the GoTop
-           button, same 40px height, slightly narrower than GoTop. */
         left: 1rem;
         bottom: 1rem;
         z-index: var(--z-sticky);
     }
 
-    /* The icon-only base button is 44px tall — matched to GoTop's
-       40px with a slimmer 36px width; the icon carries no margin in
-       the icon-only variant. */
     .toc-mobile__toggle {
         height: 40px;
         width: 36px;
@@ -352,9 +432,11 @@ watch(
         position: absolute;
         left: 0;
         bottom: calc(100% + var(--space-sm));
+        display: flex;
+        flex-direction: column;
         width: 280px;
         max-height: 60vh;
-        overflow-y: auto;
+        overflow: hidden;
         padding: var(--space-lg);
         border: 1px solid var(--color-border);
         border-radius: var(--radius-lg);

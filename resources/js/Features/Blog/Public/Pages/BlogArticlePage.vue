@@ -1,4 +1,4 @@
-<!-- BlogArticlePage — the public article detail: the two-column layout (ArticleContent reading panel | sticky TableOfContents sidebar), the RelatedPosts section spanning the full width. The article's SEO props + JSON-LD (BlogPosting + BreadcrumbList — incl. the skill names in `keywords`) arrive from the backend and are synced via useSeoUpdater. TOC navigation smooth-scrolls to the heading's `scroll-margin-top` offset (respecting the sticky header); the TOC's IntersectionObserver watches the body's headings via the `target_selector`. The mobile variant collapses the sidebar into the floating TOC button. -->
+<!-- BlogArticlePage — the public article detail: the two-column layout (ArticleContent reading panel | sticky TableOfContents sidebar), the RelatedPosts section spanning the full width. The article's SEO props + JSON-LD (BlogPosting + BreadcrumbList — incl. the skill names in `keywords`) arrive from the backend and are synced via useSeoUpdater. TOC navigation smooth-scrolls to the heading's `scroll-margin-top` offset (respecting the sticky header); the TOC scroll-spy tracks the body's headings via the `target_selector`. The mobile variant collapses the sidebar into the floating TOC button. -->
 <script setup lang="ts">
 import { useI18n } from '@shared-cross/Composables/useI18n';
 import { usePageTracking } from '@shared-cross/Composables/usePageTracking';
@@ -39,9 +39,8 @@ const { t } = useI18n();
 
 const { navItems, activeRoute, article, headings } = useBlogArticlePage(props);
 
-// The body container id the TOC's IntersectionObserver watches (the
-// headings carry `scroll-margin-top` — the pipeline's HeadingIdRenderer
-// emits them with ids).
+// The body container id the TOC's scroll-spy watches (the headings carry
+// `scroll-margin-top` — the pipeline's HeadingIdRenderer emits them with ids).
 const TOC_TARGET_SELECTOR = '#article-body h2[id], #article-body h3[id]';
 
 function onTocNavigate(id: string): void {
