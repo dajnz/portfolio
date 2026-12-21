@@ -146,6 +146,7 @@ pre code {
     --color-bg-contacts-block: oklch(0.96 0.01 279.7);
     --color-bg-footer:         #fff;
     --color-bg-inactive:       oklch(0.94 0.01 0);
+    --color-code-inline-bg:    var(--color-bg-secondary);
 
     /* --- Colors — Text --- */
     --color-text-primary:    oklch(0.24 0.02 89.88);
@@ -343,6 +344,7 @@ pre code {
     --color-bg-contacts-block: var(--color-bg-secondary);
     --color-bg-footer:         transparent;
     --color-bg-inactive:       var(--color-bg-tertiary);
+    --color-code-inline-bg:    oklch(0.32 0.01 0);
 
     /* --- Colors — Text --- */
     --color-text-primary:    oklch(0.96 0.01 0);
