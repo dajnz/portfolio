@@ -35,6 +35,7 @@ use App\Features\Backup\App\Contracts\BackupJobDispatcherInterface;
 use App\Features\Backup\App\Contracts\MissingBackupKeyMailerInterface;
 use App\Features\Backup\App\Contracts\StorageBatchTransferable;
 use App\Features\Backup\App\Contracts\StorageEstimatorInterface;
+use App\Features\Backup\App\Contracts\TableSequenceSynchronizerInterface;
 use App\Features\Backup\App\Contracts\TableTruncatorInterface;
 use App\Features\Backup\App\DTOs\BackupSources;
 use App\Features\Backup\App\Services\BackupPruner;
@@ -48,6 +49,7 @@ use App\Features\Backup\Domain\RepositoryInterfaces\BackupRepositoryInterface;
 use App\Features\Backup\Domain\RepositoryInterfaces\EncryptionKeyRepositoryInterface;
 use App\Features\Backup\Infra\Archive\ZipBackupArchive;
 use App\Features\Backup\Infra\Mail\LaravelMissingBackupKeyMailer;
+use App\Features\Backup\Infra\Persistence\LaravelTableSequenceSynchronizer;
 use App\Features\Backup\Infra\Persistence\LaravelTableTruncator;
 use App\Features\Backup\Infra\Repositories\EloquentBackupRepository;
 use App\Features\Backup\Infra\Repositories\EloquentEncryptionKeyRepository;
@@ -751,6 +753,11 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->app->bind(
+            TableSequenceSynchronizerInterface::class,
+            LaravelTableSequenceSynchronizer::class,
+        );
+
+        $this->app->bind(
             BackupJobDispatcherInterface::class,
             QueueBackupJobDispatcher::class,
         );
@@ -841,6 +848,7 @@ class AppServiceProvider extends ServiceProvider
             DatabaseRestoreService::class,
             fn ($app): DatabaseRestoreService => new DatabaseRestoreService(
                 truncator: $app->make(TableTruncatorInterface::class),
+                sequenceSynchronizer: $app->make(TableSequenceSynchronizerInterface::class),
                 truncateOrder: Config::get('backup.truncate_order'),
                 tables: $app->make(BackupTableFactory::class)->importTables(),
             ),

@@ -51,6 +51,27 @@ describe('RestoreWorkflowService — restore round-trip', function (): void {
             ->and(FeedbackModel::query()->where('sender_name', 'Jane Doe')->exists())->toBeTrue();
     });
 
+    it('re-synchronizes the id sequences of restored tables', function (): void {
+        DB::table('old_slugs')->insert([
+            'id' => 1,
+            'old_slug' => 'restored-slug',
+            'entity_type' => 'article',
+            'entity_id' => 1,
+        ]);
+
+        $backup = $this->createCompletedBackup();
+
+        app(RestoreBackupUseCase::class)->restore($backup);
+
+        DB::table('old_slugs')->insert([
+            'old_slug' => 'next-slug',
+            'entity_type' => 'article',
+            'entity_id' => 1,
+        ]);
+
+        expect(DB::table('old_slugs')->where('old_slug', 'next-slug')->value('id'))->toBe(2);
+    });
+
     it('round-trips the external project URL and the achievements payload', function (): void {
         $item = TimelineItemModel::factory()->create([
             'started_at' => '2020-01-01',
