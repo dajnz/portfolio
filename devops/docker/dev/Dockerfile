@@ -1,8 +1,9 @@
-FROM php:8.5.12-cli-alpine
+FROM php:8.5.14-cli-alpine
 
-# 8.5.12 is the first release fixing CVE-2026-109618 and CVE-2026-109619; a base
+# 8.5.14 is the latest PHP 8.5 security release (includes the 8.5.12 RCE fixes
+# CVE-2026-109618/CVE-2026-109619 and the 8.5.13/8.5.14 security fixes); a base
 # image below that floor must never reach an image.
-RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.12", ">=") ? 0 : 1);'
+RUN php -r 'exit(version_compare(PHP_VERSION, "8.5.14", ">=") ? 0 : 1);'
 
 # `chromium` (+ fonts) is the e2e browser for the dev container: Playwright's
 # own downloads are glibc builds that cannot run on this musl image (the
