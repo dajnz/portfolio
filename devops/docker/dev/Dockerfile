@@ -1,3 +1,5 @@
+FROM node:24-alpine AS node
+
 FROM php:8.5.14-cli-alpine
 
 # 8.5.14 is the latest PHP 8.5 security release (includes the 8.5.12 RCE fixes
@@ -19,7 +21,7 @@ RUN apk add --no-cache \
         $PHPIZE_DEPS \
         curl \
         postgresql-dev libzip-dev icu-dev libpng-dev libjpeg-turbo-dev libwebp-dev libavif-dev freetype-dev libxml2-dev oniguruma-dev \
-        git openssh unzip bash jq nodejs age linux-headers \
+        git openssh unzip bash jq age linux-headers \
         chromium fontconfig ttf-dejavu \
     && mkdir -p /tmp/build/redis \
     && curl -fsSL -o /tmp/build/redis.tar.gz \
@@ -55,6 +57,10 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 # needs npm.
 COPY --from=ghcr.io/pnpm/pnpm:12.15.0-alpine /opt/pnpm /opt/pnpm
 RUN ln -s /opt/pnpm/pnpm /usr/local/bin/pnpm
+# Node 24 matches CI (node@24) and the node/assets images; Alpine's unpinned
+# `nodejs` package now ships Node 26, whose built-in localStorage breaks
+# Vitest's happy-dom environment.
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY devops/docker/xdebug.ini /usr/local/etc/php/conf.d/
 COPY devops/docker/dev/php.ini /usr/local/etc/php/conf.d/
 # The container runs as the host user so pnpm/composer/artisan artifacts keep
