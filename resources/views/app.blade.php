@@ -52,9 +52,10 @@
     <title inertia>{{ $seoTitle !== '' ? $seoTitle : config('app.name', 'Portfolio') }}</title>
     @php
         // Section favicons: the admin area gets its own set, the public
-        // surface its own. (`$request` is not in scope in the Inertia SSR
-        // render — use the helper.)
-        $isAdminSurface = str_starts_with((string) request()->path(), 'admin');
+        // surface its own. The signed preview routes render public pages,
+        // so they belong to the public surface. (`$request` is not in scope
+        // in the Inertia SSR render — use the helper.)
+        $isAdminSurface = request()->is('admin', 'admin/*') && ! request()->is('admin/preview/*');
         $faviconBase = $isAdminSurface ? 'favicon-admin' : 'favicon-public';
         $isLanding = str_ends_with((string) ($page['component'] ?? ''), 'LandingPage');
     @endphp
@@ -125,7 +126,7 @@
     @endforeach
     @inertiaHead
     @fonts
-    @php($jsEntry = request()->is('admin', 'admin/*') ? 'resources/js/admin.ts' : 'resources/js/app.ts')
+    @php($jsEntry = $isAdminSurface ? 'resources/js/admin.ts' : 'resources/js/app.ts')
     @vite([$jsEntry, 'resources/css/app.css'])
     @foreach (App::make(PageStylesheets::class)->filesFor($page['component'] ?? null, $jsEntry) as $pageStylesheet)
         <link rel="stylesheet" href="{{ URL::asset('build/'.$pageStylesheet) }}">

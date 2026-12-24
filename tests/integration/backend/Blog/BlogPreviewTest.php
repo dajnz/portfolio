@@ -47,7 +47,9 @@ describe('BlogPreviewController', function (): void {
                 ->where('article.content_html', fn (string $html) => str_contains($html, '<h2 id="the-problem">')
                     && str_contains($html, 'article body'))
                 ->where('reactions', null)
-                ->where('seo.robots', 'noindex, nofollow'));
+                ->where('seo.robots', 'noindex, nofollow'))
+            ->assertSee('/images/favicon-public.svg', false)
+            ->assertDontSee('/images/favicon-admin.svg', false);
     });
 
     it('returns 404 for unknown articles', function (): void {

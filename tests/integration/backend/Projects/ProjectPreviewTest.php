@@ -38,7 +38,9 @@ describe('ProjectPreviewController', function (): void {
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Projects/Public/Pages/ProjectDetailPage')
                 ->where('project.id', $project->id)
-                ->where('project.title', 'Payments Gateway'));
+                ->where('project.title', 'Payments Gateway'))
+            ->assertSee('/images/favicon-public.svg', false)
+            ->assertDontSee('/images/favicon-admin.svg', false);
     });
 
     it('returns 404 for unknown projects', function (): void {
