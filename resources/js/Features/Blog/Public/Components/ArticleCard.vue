@@ -1,6 +1,7 @@
 <!-- ArticleCard — the blog article preview card shared by the blog index (default variant) and the article page's related section (compact variant — no image). The card is a container with a stretched Inertia `<Link>` overlay to `/blog/{slug}` (a DOM sibling of the card's own filter-chip links — nested anchors would be invalid HTML); the lead image renders with the resolved per-locale alt (placeholder icon when absent — the `empty_image` state), the search results' `short_description` may carry the FTS `<mark>` snippet (server-sanitized, rendered via v-html), the meta row shows the localized date + reading time, and the article tags + skill tags render as the same linked chip (article tags → `/blog?article_tags={id}`, skill tags → `/blog?skill_tags={id}`), capped at 3 with a "+N" overflow chip. Hover prefetches the article page data after the 100 ms linger (`router.prefetch` is a genuine cache-warming fetch, no navigation). -->
 <script setup lang="ts">
 import { type ArticleCardView, formatArticleDate } from '@blog-shared/Composables/useArticleCards';
+import { Icon } from '@iconify/vue';
 import { Link, router } from '@inertiajs/vue3';
 import TechSkillTag from '@shared-cross/Components/TechSkillTag.vue';
 import { useAboutTimeZone } from '@shared-cross/Composables/useAboutTimeZone';
@@ -186,12 +187,24 @@ function onLeave(): void {
         <span
           v-if="metaDate !== ''"
           class="article-card__meta-date"
-        >{{ metaDate }}</span>
+        >
+          <Icon
+            class="article-card__meta-icon"
+            icon="heroicons:calendar"
+            aria-hidden="true"
+          />
+          <span>{{ metaDate }}</span>
+        </span>
         <span
           v-if="props.article.reading_time_minutes > 0"
           class="article-card__meta-read"
         >
-          {{ t('blog.min_read', { minutes: props.article.reading_time_minutes }) }}
+          <Icon
+            class="article-card__meta-icon"
+            icon="heroicons:clock"
+            aria-hidden="true"
+          />
+          <span>{{ t('blog.min_read', { minutes: props.article.reading_time_minutes }) }}</span>
         </span>
       </div>
       <div
@@ -274,6 +287,23 @@ function onLeave(): void {
     margin-top: var(--space-lg);
     font-size: var(--font-size-xs);
     color: var(--color-text-tertiary);
+}
+
+.article-card__meta-date,
+.article-card__meta-read {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-width: 0;
+}
+
+.article-card__meta-icon {
+    position: relative;
+    top: -0.08em;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    color: var(--color-article-meta-icon);
 }
 
 .article-card--skeleton {

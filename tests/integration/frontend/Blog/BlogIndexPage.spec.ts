@@ -508,8 +508,14 @@ describe('BlogIndexPage', () => {
 
         const meta = wrapper.get('[data-testid="blog-page-card-1"] .article-card__meta');
         expect(meta.classes()).toContain('article-card__meta');
-        expect(meta.get('.article-card__meta-date').text()).toBe('Jan 15, 2026');
-        expect(meta.get('.article-card__meta-read').text()).toBe('5 min read');
+
+        const date = meta.get('.article-card__meta-date');
+        expect(date.text()).toBe('Jan 15, 2026');
+        expect(date.get('svg.article-card__meta-icon').attributes('aria-hidden')).toBe('true');
+
+        const readTime = meta.get('.article-card__meta-read');
+        expect(readTime.text()).toBe('5 min read');
+        expect(readTime.get('svg.article-card__meta-icon').attributes('aria-hidden')).toBe('true');
     });
 
     it('renders publication dates in the owner timezone', async () => {

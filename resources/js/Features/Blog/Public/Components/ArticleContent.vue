@@ -236,11 +236,27 @@ onBeforeUnmount(cleanupMounts);
         class="article-content__meta"
         :data-testid="`${props.test_id}-meta`"
       >
-        <span v-if="metaDate() !== ''">
-          {{ t('blog.published_on', { date: metaDate() }) }}
+        <span
+          v-if="metaDate() !== ''"
+          class="article-content__meta-item"
+        >
+          <Icon
+            class="article-content__meta-icon"
+            icon="heroicons:calendar"
+            aria-hidden="true"
+          />
+          <span>{{ t('blog.published_on', { date: metaDate() }) }}</span>
         </span>
-        <span v-if="props.article.reading_time_minutes > 0">
-          {{ t('blog.min_read', { minutes: props.article.reading_time_minutes }) }}
+        <span
+          v-if="props.article.reading_time_minutes > 0"
+          class="article-content__meta-item"
+        >
+          <Icon
+            class="article-content__meta-icon"
+            icon="heroicons:clock"
+            aria-hidden="true"
+          />
+          <span>{{ t('blog.min_read', { minutes: props.article.reading_time_minutes }) }}</span>
         </span>
       </div>
 
@@ -324,11 +340,27 @@ onBeforeUnmount(cleanupMounts);
 .article-content__meta {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-md);
     font-size: var(--font-size-sm);
     color: var(--color-text-tertiary);
     margin-bottom: var(--space-md);
+}
+
+.article-content__meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-width: 0;
+}
+
+.article-content__meta-icon {
+    position: relative;
+    top: -0.08em;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    color: var(--color-article-meta-icon);
 }
 
 .article-content__tags {
