@@ -47,6 +47,18 @@ it('renders the day, the key metrics and the top article', function (): void {
         ->and($html)->toContain('Payments Gateway');
 });
 
+it('renders the day, the key metrics and the top article as plain text', function (): void {
+    digestMail()
+        ->assertSeeInText('Analytics Report')
+        ->assertSeeInText('Jul 9, 2026')
+        ->assertSeeInText('Total page views: 3')
+        ->assertSeeInText('Unique visitors: 2')
+        ->assertSeeInText('Feedback submissions: 5')
+        ->assertSeeInText('Top article')
+        ->assertSeeInText('Payments Gateway')
+        ->assertSeeInText('Views: 2');
+});
+
 it('renders the no-data notice when there is no top article', function (): void {
     $mail = new SendAnalyticsReportMail(new AnalyticsDigestDto(
         day: new DateTimeImmutable('2026-07-09'),
@@ -57,4 +69,16 @@ it('renders the no-data notice when there is no top article', function (): void 
     ));
 
     expect($mail->render())->toContain('No data available.');
+});
+
+it('renders the no-data notice as plain text when there is no top article', function (): void {
+    $mail = new SendAnalyticsReportMail(new AnalyticsDigestDto(
+        day: new DateTimeImmutable('2026-07-09'),
+        pageViews: 0.0,
+        uniqueVisitors: 0.0,
+        feedbackSubmissions: 0.0,
+        topArticle: null,
+    ));
+
+    $mail->assertSeeInText('No data available.');
 });
