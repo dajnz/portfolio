@@ -161,6 +161,7 @@ pre code {
     --color-accent:         oklch(0.52 0.21 262);
     --color-accent-hover:   oklch(0.58 0.23 262.07);
     --color-accent-muted:   oklch(0.93 0.02 273.96);
+    --color-article-meta-icon: var(--color-accent);
 
     /* --- Colors — Secondary Accent ("Plum") — gradients, dark mode lift,
        "important" callouts, info states. Never used for body text at small
@@ -356,6 +357,7 @@ pre code {
     --color-accent:         oklch(0.5 0.23 266.5);
     --color-accent-hover:   oklch(0.54 0.25 266.52);
     --color-accent-muted:   oklch(0.22 0.07 265.97);
+    --color-article-meta-icon: #fff;
 
     --color-accent-2:        oklch(0.8 0.18 172.95);
     --color-accent-2-hover:  #C7B2E9;

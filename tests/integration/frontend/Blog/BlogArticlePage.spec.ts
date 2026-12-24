@@ -226,6 +226,12 @@ describe('BlogArticlePage', () => {
         );
         expect(content.text()).toContain('Published: Jan 15, 2026');
         expect(content.text()).toContain('5 min read');
+        const metaItems = content
+            .get('[data-testid="blog-article-page-content-meta"]')
+            .findAll('.article-content__meta-item');
+        expect(metaItems).toHaveLength(2);
+        expect(metaItems[0].get('svg.article-content__meta-icon').attributes('aria-hidden')).toBe('true');
+        expect(metaItems[1].get('svg.article-content__meta-icon').attributes('aria-hidden')).toBe('true');
         const articleChip = content.get('[data-testid="blog-article-page-content-tag-11"]');
         expect(articleChip.text()).toBe('Vue');
         expect(articleChip.attributes('href')).toBe('/blog?article_tags=11');
