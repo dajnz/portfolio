@@ -43,6 +43,7 @@ final class SendAnalyticsReportMail extends Mailable implements ShouldQueue
     {
         return new Content(
             view: 'mail.analytics-report',
+            text: 'mail.analytics-report-text',
             with: [
                 'digest' => $this->digest,
                 'periodLabel' => $this->periodLabel(),
