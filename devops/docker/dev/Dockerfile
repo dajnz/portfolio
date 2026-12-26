@@ -1,6 +1,6 @@
 FROM node:24-alpine AS node
 
-FROM php:8.5.14-cli-alpine
+FROM php:8.6.1-cli-alpine
 
 # 8.5.14 is the latest PHP 8.5 security release (includes the 8.5.12 RCE fixes
 # CVE-2026-109618/CVE-2026-109619 and the 8.5.13/8.5.14 security fixes); a base
